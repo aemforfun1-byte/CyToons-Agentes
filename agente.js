@@ -475,7 +475,7 @@
     };
     var ctrl = w.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
-    w.fetch(cfg.ia, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: ctrl ? ctrl.signal : undefined })
+    w.fetch(cfg.ia, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(corpo), signal: ctrl ? ctrl.signal : undefined })
       .then(function (r) { return r.json(); })
       .then(function (j) {
         clearTimeout(to);
@@ -483,7 +483,7 @@
         self.hist.push({ role: 'user', content: q }, { role: 'assistant', content: j.resposta });
         var alvo = (j.apontar != null && ps[j.apontar]) ? ps[j.apontar] : null;
         var preenchido = j.formulario ? self.preencherForm(j.formulario) : null;
-        if (preenchido) alvo = { el: preenchido };
+        if (preenchido) { alvo = { el: preenchido }; if (!/formul/i.test(j.resposta)) j.resposta += ' Deixei o formulário preenchido: é só revisar e tocar em Enviar.'; }
         var bts = [['Outra dúvida', function () { self.abrirChat(); }], ['Fechar', function () { self.destacar(null); self.home(); self.fecharBalao(); }, 'sec']];
         if (alvo) {
           self.fecharBalao(); self.destacar(alvo.el); self.irPara(alvo.el);
