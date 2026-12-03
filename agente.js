@@ -62,6 +62,10 @@
       '.cta-dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:' + cor + ';animation:cta-dot 1s infinite}' +
       '.cta-dots span:nth-child(2){animation-delay:.15s}.cta-dots span:nth-child(3){animation-delay:.3s}@keyframes cta-dot{0%,100%{opacity:.2}50%{opacity:1}}' +
       '.cta-hl{outline:3px solid ' + cor + '!important;outline-offset:4px;border-radius:8px;animation:cta-pulse 1.2s ease-in-out infinite!important}' +
+      '.cta-spr{position:relative;width:130px;height:132px;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}' +
+      '.cta-spr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .12s;pointer-events:none}.cta-spr img.on{opacity:1}' +
+      '.cta-spr.flip img{transform:scaleX(-1)}.cta-spr .fala{transition:none}.cta-spr .base{transition:none}' +
+      '.cta-breath{animation:cta-br 3s ease-in-out infinite;transform-origin:50% 100%}@keyframes cta-br{0%,100%{transform:scale(1)}50%{transform:scale(1.025,.985)}}' +
       '@keyframes cta-pulse{0%,100%{box-shadow:0 0 0 0 ' + cor + '66}50%{box-shadow:0 0 0 10px ' + cor + '00}}';
   }
 
@@ -151,7 +155,8 @@
     (cfg.container || d.body).appendChild(root);
     (cfg.container || d.body).appendChild(bub);
 
-    svg.addEventListener('click', function () { self.abrirChat(); });
+    if (cfg.sprites) this.usarSprites(cfg.sprites);
+    root.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.cta-root')) self.abrirChat(); });
     this.home();
     this.blinkLoop();
     this.ligarAjudaContextual();
@@ -160,6 +165,53 @@
     w.addEventListener('resize', this._onResize);
     w.addEventListener('scroll', this._onResize, true);
     setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, 600);
+  };
+
+
+  // Modo personagem realista: troca o SVG por imagens de poses (base, aponta, acena, fala)
+  Agente.prototype.usarSprites = function (sp) {
+    var self = this, box = d.createElement('div');
+    box.className = 'cta-spr cta-bob';
+    var inner = d.createElement('div');
+    inner.className = 'cta-breath';
+    inner.style.cssText = 'position:absolute;inset:0';
+    box.appendChild(inner);
+    this.imgs = {};
+    ['base', 'fala', 'aponta', 'acena'].forEach(function (k) {
+      if (!sp[k]) return;
+      var im = d.createElement('img');
+      im.src = sp[k]; im.alt = ''; im.className = k;
+      inner.appendChild(im);
+      self.imgs[k] = im;
+    });
+    this.svg.style.display = 'none';
+    this.root.appendChild(box);
+    this.root.style.width = '130px'; this.root.style.height = '132px';
+    this.sprBox = box;
+    this.pose = 'base';
+    this.mostrar('base');
+    var boca = function (dd) { if (self.pose === 'base' || self.pose === 'fala') self.mostrar(dd === MOUTHS.sorriso || dd === MOUTHS.fechada || dd === MOUTHS.E ? 'base' : 'fala', true); };
+    this.mouth = { setAttribute: function (k, v) { boca(v); } };
+    this.blinkLoop = function () {};
+    this.acenar = function () {
+      self.mostrar('acena');
+      clearTimeout(self._aceT);
+      self._aceT = setTimeout(function () { if (self.pose === 'acena') self.mostrar('base'); }, 1900);
+    };
+    this.pensar = function (on) { box.style.transform = on ? 'rotate(-4deg)' : ''; };
+    this.apontar = function (target) {
+      if (!target) { box.classList.remove('flip'); if (self.pose === 'aponta') self.mostrar('base'); return; }
+      var r = target.getBoundingClientRect();
+      box.classList.toggle('flip', r.left + r.width / 2 < self.x + 65);
+      self.mostrar('aponta');
+    };
+  };
+
+  Agente.prototype.mostrar = function (k, boca) {
+    if (!this.imgs || !this.imgs[k]) return;
+    if (!boca) this.pose = k;
+    else if (k === 'fala' || k === 'base') this.pose = this.pose === 'fala' || this.pose === 'base' ? k : this.pose;
+    for (var n in this.imgs) this.imgs[n].classList.toggle('on', n === k);
   };
 
   Agente.prototype.area = function () {
