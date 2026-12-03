@@ -65,6 +65,9 @@
       '.cta-spr{position:relative;width:130px;height:132px;cursor:pointer;filter:drop-shadow(0 8px 10px rgba(0,0,0,.25))}' +
       '.cta-spr img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .12s;pointer-events:none}.cta-spr img.on{opacity:1}' +
       '.cta-spr.flip img{transform:scaleX(-1)}.cta-spr .fala{transition:none}.cta-spr .base{transition:none}' +
+      '.cta-fogo{position:absolute;width:18px;height:18px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;background:radial-gradient(circle at 50% 60%,#fff6b0 0,#ffd23f 30%,#ff7a1a 62%,rgba(230,40,0,0) 75%);pointer-events:none;z-index:3;animation:cta-fogo .75s ease-out forwards}' +
+      '@keyframes cta-fogo{0%{transform:translate(0,0) scale(.3);opacity:0}15%{opacity:1}100%{transform:translate(var(--fx),var(--fy)) scale(var(--fs));opacity:0}}' +
+      '.cta-fumaca{position:absolute;width:16px;height:16px;border-radius:50%;background:rgba(120,120,120,.35);pointer-events:none;z-index:2;animation:cta-fogo 1.3s ease-out forwards}' +
       '.cta-breath{animation:cta-br 3s ease-in-out infinite;transform-origin:50% 100%}@keyframes cta-br{0%,100%{transform:scale(1)}50%{transform:scale(1.025,.985)}}' +
       '@keyframes cta-pulse{0%,100%{box-shadow:0 0 0 0 ' + cor + '66}50%{box-shadow:0 0 0 10px ' + cor + '00}}';
   }
@@ -156,6 +159,7 @@
     (cfg.container || d.body).appendChild(bub);
 
     if (cfg.sprites) this.usarSprites(cfg.sprites);
+    this.liberarAudio();
     root.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.cta-root')) self.abrirChat(); });
     this.home();
     this.blinkLoop();
@@ -164,7 +168,8 @@
     this._onResize = function () { if (!me.alvo) me.home(); else me.irPara(me.alvo, true); };
     w.addEventListener('resize', this._onResize);
     w.addEventListener('scroll', this._onResize, true);
-    setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, 600);
+    setTimeout(function () { me.baforada && me.baforada(); }, 500);
+    setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, cfg.sprites ? 1400 : 600);
   };
 
 
@@ -198,13 +203,101 @@
       clearTimeout(self._aceT);
       self._aceT = setTimeout(function () { if (self.pose === 'acena') self.mostrar('base'); }, 1900);
     };
-    this.pensar = function (on) { box.style.transform = on ? 'rotate(-4deg)' : ''; };
+    this.pensar = function (on) {
+      box.style.transform = on ? 'rotate(-4deg)' : '';
+      clearInterval(self._fungT);
+      if (on) { self.fungada(); self._fungT = setInterval(function () { self.fungada(); }, (self.cfg && self.cfg.sons && self.cfg.sons.fungada) ? 2600 : 1500); }
+    };
     this.apontar = function (target) {
       if (!target) { box.classList.remove('flip'); if (self.pose === 'aponta') self.mostrar('base'); return; }
       var r = target.getBoundingClientRect();
       box.classList.toggle('flip', r.left + r.width / 2 < self.x + 65);
       self.mostrar('aponta');
     };
+  };
+
+  // Baforada de foguinho saindo da boca (so no modo sprites)
+  Agente.prototype.baforada = function () {
+    var box = this.sprBox, self = this;
+    if (!box || (w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var esq = (this.x || 0) + 65 > (w.innerWidth || 800) / 2;
+    var dir = esq ? -1 : 1;
+    var bx = 63, by = 34; // boca, em % do sprite
+    self.rugido();
+    var n = 0, t = setInterval(function () {
+      for (var i = 0; i < 3; i++) {
+        var f = d.createElement('span');
+        var fum = n > 10 && i === 0;
+        f.className = fum ? 'cta-fumaca' : 'cta-fogo';
+        f.style.left = 'calc(' + bx + '% - 9px)'; f.style.top = 'calc(' + by + '% - 9px)';
+        f.style.setProperty('--fx', (dir * (45 + Math.random() * 55)) + 'px');
+        f.style.setProperty('--fy', (-25 - Math.random() * 35) + 'px');
+        f.style.setProperty('--fs', (fum ? 2.4 : 1.4 + Math.random() * 1.2).toFixed(2));
+        box.appendChild(f);
+        setTimeout(function (x) { return function () { x.remove(); }; }(f), 1400);
+      }
+      if (++n > 13) clearInterval(t);
+    }, 45);
+    if (self.imgs && self.imgs.fala && (self.pose === 'base' || self.pose === 'fala')) { self.mostrar('fala', true); setTimeout(function () { self.mostrar('base', true); }, 700); }
+  };
+
+  // Rugido curto sintetizado (WebAudio). So toca depois de o visitante tocar na pagina.
+  Agente.prototype.liberarAudio = function () {
+    var self = this, AC = w.AudioContext || w.webkitAudioContext; if (!AC) return;
+    var f = function () { try { self._ac = self._ac || new AC(); self._ac.resume && self._ac.resume(); } catch (e) {} if (!self._humInicial) { self._humInicial = true; setTimeout(function () { self.som('hum'); }, 50); } d.removeEventListener('pointerdown', f, true); d.removeEventListener('keydown', f, true); };
+    d.addEventListener('pointerdown', f, true); d.addEventListener('keydown', f, true);
+  };
+
+  Agente.prototype.som = function (k) {
+    var sons = this.cfg && this.cfg.sons; if (!sons || !sons[k] || this.cfg.voz === false) return false;
+    try {
+      this._audios = this._audios || {};
+      var a = this._audios[k] || (this._audios[k] = new Audio(sons[k]));
+      a.currentTime = 0; var pr = a.play(); if (pr && pr.catch) pr.catch(function () {});
+      this._somTocou = true;
+    } catch (e) { return false; }
+    return true;
+  };
+
+  Agente.prototype.rugido = function () {
+    if (this.cfg && this.cfg.voz === false) return;
+    if (this.som('hum')) return;
+    var AC = w.AudioContext || w.webkitAudioContext; if (!AC) return;
+    try {
+      var ac = this._ac || (this._ac = new AC());
+      if (ac.state !== 'running') { ac.resume && ac.resume(); if (ac.state !== 'running') return; }
+      var t = ac.currentTime, dur = 1.1;
+      var buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate), dt = buf.getChannelData(0);
+      for (var i = 0; i < dt.length; i++) dt[i] = Math.random() * 2 - 1;
+      var ru = ac.createBufferSource(); ru.buffer = buf;
+      var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(220, t + dur);
+      var os = ac.createOscillator(); os.type = 'sawtooth'; os.frequency.setValueAtTime(95, t); os.frequency.exponentialRampToValueAtTime(48, t + dur);
+      var lfo = ac.createOscillator(); lfo.frequency.value = 28; var lg = ac.createGain(); lg.gain.value = 18; lfo.connect(lg); lg.connect(os.frequency);
+      var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.12); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      var g2 = ac.createGain(); g2.gain.value = 0.5;
+      ru.connect(lp); lp.connect(g); os.connect(g2); g2.connect(lp);
+      g.connect(ac.destination);
+      ru.start(t); os.start(t); lfo.start(t); ru.stop(t + dur); os.stop(t + dur); lfo.stop(t + dur);
+    } catch (e) {}
+  };
+
+  // Fungadas de dragao enquanto pensa (WebAudio)
+  Agente.prototype.fungada = function () {
+    if (this.cfg && this.cfg.voz === false) return;
+    if (this.som('fungada')) return;
+    var ac = this._ac; if (!ac || ac.state !== 'running') return;
+    try {
+      var t0 = ac.currentTime;
+      [0, 0.28].forEach(function (off) {
+        var t = t0 + off, dur = 0.22;
+        var buf = ac.createBuffer(1, Math.floor(ac.sampleRate * dur), ac.sampleRate), dt = buf.getChannelData(0);
+        for (var i = 0; i < dt.length; i++) dt[i] = Math.random() * 2 - 1;
+        var src = ac.createBufferSource(); src.buffer = buf;
+        var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(600, t); bp.frequency.linearRampToValueAtTime(1500, t + dur);
+        var g = ac.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(bp); bp.connect(g); g.connect(ac.destination); src.start(t); src.stop(t + dur);
+      });
+    } catch (e) {}
   };
 
   Agente.prototype.mostrar = function (k, boca) {
@@ -354,12 +447,23 @@
     this._speaking = false;
     if (cfg.voz !== false && w.speechSynthesis && w.SpeechSynthesisUtterance) {
       try {
-        var u = new SpeechSynthesisUtterance(texto.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ''));
+        var falado = texto.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/Cydrak/g, cfg.pronuncia || 'Sáidrak').replace(/CyToons/gi, 'Sai Túns');
+        var u = new SpeechSynthesisUtterance(falado);
         u.lang = 'pt-BR';
-        u.rate = cfg.velocidade || 1.05;
-        u.pitch = 1.25;
+        u.rate = cfg.velocidade || 0.92;
+        u.pitch = cfg.tom || 0.4;
         var vs = w.speechSynthesis.getVoices().filter(function (x) { return /pt[-_]BR/i.test(x.lang); });
+        var nota = function (v) {
+          var n = (v.name || '') + ' ' + (v.voiceURI || ''), p = 0;
+          if (/antonio|francisco|daniel|thiago|ricardo|humberto|donato|fabio|julio|nicolau|valerio|male|masculin|homem|ptd|pte/i.test(n)) p += 10;
+          if (/female|feminin|mulher|francisca|maria|luciana|thalita|leila|manuela|yara|giovanna|brenda|elza|afs/i.test(n)) p -= 10;
+          if (/natural|neural|online|network|google|enhanced|premium/i.test(n)) p += 4;
+          if (cfg.vozPreferida && n.toLowerCase().indexOf(cfg.vozPreferida.toLowerCase()) >= 0) p += 50;
+          return p;
+        };
+        vs.sort(function (a, b) { return nota(b) - nota(a); });
         if (vs.length) u.voice = vs[0];
+        if (vs.length && nota(vs[0]) < 10 && !cfg.tom) u.pitch = 0.15;
         this._speaking = true;
         u.onend = u.onerror = function () { self._speaking = false; if (i >= texto.length) self.fimFala(); };
         w.speechSynthesis.speak(u);
@@ -487,7 +591,7 @@
         var bts = [['Outra dúvida', function () { self.abrirChat(); }], ['Fechar', function () { self.destacar(null); self.home(); self.fecharBalao(); }, 'sec']];
         if (alvo) {
           self.fecharBalao(); self.destacar(alvo.el); self.irPara(alvo.el);
-          setTimeout(function () { self.falar(j.resposta, bts); }, 900);
+          setTimeout(function () { if (preenchido) self.baforada(); self.falar(j.resposta, bts); }, 900);
         } else { self.destacar(null); self.home(); self.falar(j.resposta, bts); }
       })
       .catch(function () { clearTimeout(to); self.responderLocal(q); });
@@ -510,6 +614,7 @@
     function por(el, v) {
       if (!el || v == null || String(v).trim() === '') return;
       v = String(v).trim();
+      if (el.type === 'radio' || el.type === 'checkbox') { el.checked = true; el.dispatchEvent(new Event('change', { bubbles: true })); mexeu = true; return; }
       if (el.tagName === 'SELECT') {
         var alvo = norm(v), op = Array.prototype.filter.call(el.options, function (o) { return norm(o.text) === alvo || norm(o.value) === alvo; })[0]
           || Array.prototype.filter.call(el.options, function (o) { return norm(o.text).indexOf(alvo) >= 0 || alvo.indexOf(norm(o.text)) >= 0; })[0];
