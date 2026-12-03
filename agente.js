@@ -58,7 +58,7 @@
       '.cta-btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}' +
       '.cta-btns button,.cta-chat button{border:0;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;background:' + cor + ';color:#fff;font-weight:600}' +
       '.cta-btns button.sec{background:#eee;color:#333}' +
-      '.cta-chat{display:flex;gap:6px;margin-top:10px}.cta-chat input{flex:1;min-width:0;border:1px solid #ccc;border-radius:999px;padding:6px 10px;font-size:14px}' +
+      '.cta-chat{display:flex;gap:6px;margin-top:10px}.cta-chat input{flex:1;min-width:0;border:1px solid #ccc;border-radius:999px;padding:6px 10px;font-size:14px;background:#fff!important;color:#111!important;-webkit-text-fill-color:#111}.cta-chat input::placeholder{color:#777!important;-webkit-text-fill-color:#777}' +
       '.cta-dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:' + cor + ';animation:cta-dot 1s infinite}' +
       '.cta-dots span:nth-child(2){animation-delay:.15s}.cta-dots span:nth-child(3){animation-delay:.3s}@keyframes cta-dot{0%,100%{opacity:.2}50%{opacity:1}}' +
       '.cta-hl{outline:3px solid ' + cor + '!important;outline-offset:4px;border-radius:8px;animation:cta-pulse 1.2s ease-in-out infinite!important}' +
@@ -169,7 +169,7 @@
     w.addEventListener('resize', this._onResize);
     w.addEventListener('scroll', this._onResize, true);
     setTimeout(function () { me.baforada && me.baforada(); }, 500);
-    setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, cfg.sprites ? 1400 : 600);
+    setTimeout(function () { me.acenar(); var bts = [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]; me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), bts); if (cfg.saudacao2) { me._etapa = 1; me.continuar(cfg.saudacao2, bts, cfg.pausa || 3000); } }, cfg.sprites ? 1400 : 600);
   };
 
 
@@ -244,8 +244,27 @@
   // Rugido curto sintetizado (WebAudio). So toca depois de o visitante tocar na pagina.
   Agente.prototype.liberarAudio = function () {
     var self = this, AC = w.AudioContext || w.webkitAudioContext; if (!AC) return;
-    var f = function () { try { self._ac = self._ac || new AC(); self._ac.resume && self._ac.resume(); } catch (e) {} if (!self._humInicial) { self._humInicial = true; setTimeout(function () { self.som('hum'); }, 50); } d.removeEventListener('pointerdown', f, true); d.removeEventListener('keydown', f, true); };
+    var f = function () { try { self._ac = self._ac || new AC(); self._ac.resume && self._ac.resume(); } catch (e) {} self._liberado = true; if (!self._humInicial) { self._humInicial = true; var pend = self._pendente; setTimeout(function () { if (pend && self._pendente === pend && self.bubble && self.bubble.classList.contains('on')) self.reFalar(pend); else self.som('hum'); }, 50); } d.removeEventListener('pointerdown', f, true); d.removeEventListener('keydown', f, true); };
     d.addEventListener('pointerdown', f, true); d.addEventListener('keydown', f, true);
+  };
+
+  // Depois da primeira fala: espera terminar, faz uma pausa e, se o visitante nao interagiu com o mascote, continua.
+  Agente.prototype.continuar = function (texto, bts, pausa) {
+    var self = this;
+    clearInterval(this._contT); clearTimeout(this._contT2);
+    this._contT = setInterval(function () {
+      if (self._etapa !== 1) { clearInterval(self._contT); return; }
+      if (self._speaking || self._digitando) return;
+      clearInterval(self._contT);
+      self._contT2 = setTimeout(function () { if (self._etapa === 1) { self._etapa = 2; self.falar(texto, bts); } }, pausa);
+    }, 300);
+  };
+
+  // Repete so a voz de uma fala que o navegador bloqueou antes do primeiro toque.
+  Agente.prototype.reFalar = function (texto) {
+    var self = this, cfg = this.cfg; this._pendente = null;
+    if (cfg.falas && cfg.falas[texto]) { try { var a = this._falaAudio = new Audio(cfg.falas[texto]); this._speaking = true; a.onended = a.onerror = function () { self._speaking = false; }; var pr = a.play(); if (pr && pr.catch) pr.catch(function () { self._speaking = false; }); } catch (e) {} return; }
+    if (w.speechSynthesis && w.SpeechSynthesisUtterance) { var u = new SpeechSynthesisUtterance(texto.replace(/Cydrak/g, cfg.pronuncia || 'Sáidrak').replace(/CyToons/gi, 'Sai Túns')); u.lang = 'pt-BR'; u.rate = cfg.velocidade || 0.92; u.pitch = cfg.tom || 0.4; w.speechSynthesis.speak(u); }
   };
 
   Agente.prototype.som = function (k) {
@@ -409,11 +428,13 @@
   Agente.prototype.calar = function () {
     clearInterval(this._mouthT); clearTimeout(this._typeT);
     if (w.speechSynthesis) w.speechSynthesis.cancel();
+    if (this._falaAudio) { try { this._falaAudio.pause(); } catch (e) {} }
     this.mouth.setAttribute('d', MOUTHS.sorriso);
   };
 
   Agente.prototype.falar = function (texto, botoes, extraHTML) {
     var self = this, cfg = this.cfg, b = this.bubble;
+    if (texto !== cfg.saudacao && texto !== cfg.saudacao2) { this._etapa = 0; clearInterval(this._contT); clearTimeout(this._contT2); }
     this.calar();
     this.pensar(false);
     b.innerHTML = '<b>' + (cfg.nome || 'Gênio') + '</b><span class="cta-txt"></span>';
@@ -436,8 +457,10 @@
     this._mouthT = setInterval(function () {
       self.mouth.setAttribute('d', MOUTHS[VISEMES[v++ % VISEMES.length]]);
     }, 110);
+    this._digitando = true;
     var typing = function () {
       span.textContent = texto.slice(0, ++i);
+      if (i >= texto.length) self._digitando = false;
       self.posBubble();
       if (i < texto.length) self._typeT = setTimeout(typing, 28);
       else if (!self._speaking) self.fimFala();
@@ -445,6 +468,19 @@
     typing();
 
     this._speaking = false;
+    this._pendente = null;
+    var gravada = cfg.voz !== false && cfg.falas && cfg.falas[texto];
+    if (gravada) {
+      try {
+        var a = this._falaAudio = new Audio(gravada);
+        this._speaking = true;
+        a.onended = a.onerror = function () { self._speaking = false; if (i >= texto.length) self.fimFala(); };
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () { self._speaking = false; self._pendente = texto; if (i >= texto.length) self.fimFala(); });
+      } catch (e) { this._speaking = false; }
+      return;
+    }
+    if (cfg.voz !== false && !this._liberado && w.speechSynthesis) { this._pendente = texto; return; }
     if (cfg.voz !== false && w.speechSynthesis && w.SpeechSynthesisUtterance) {
       try {
         var falado = texto.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, '').replace(/Cydrak/g, cfg.pronuncia || 'Sáidrak').replace(/CyToons/gi, 'Sai Túns');
