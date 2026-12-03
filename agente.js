@@ -160,7 +160,7 @@
 
     if (cfg.sprites) this.usarSprites(cfg.sprites);
     this.liberarAudio();
-    root.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('.cta-root')) self.abrirChat(); });
+    root.addEventListener('click', function (e) { if (self._dormindo || self._roteiroAtivo) return; if (e.target.closest && e.target.closest('.cta-root')) self.abrirChat(); });
     this.home();
     this.blinkLoop();
     this.ligarAjudaContextual();
@@ -169,7 +169,7 @@
     w.addEventListener('resize', this._onResize);
     w.addEventListener('scroll', this._onResize, true);
     setTimeout(function () { me.baforada && me.baforada(); }, 500);
-    setTimeout(function () { me.acenar(); var bts = [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]; if (cfg.roteiro && cfg.roteiro.length) { me.roteiro(0, bts); me.ouvirEnvio(); return; } me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), bts); if (cfg.saudacao2) { me._etapa = 1; me.continuar(cfg.saudacao2, bts, cfg.pausa || 3000); } }, cfg.sprites ? 1400 : 600);
+    setTimeout(function () { me.acenar(); var bts = [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]; if (cfg.roteiro && cfg.roteiro.length) { me.ouvirEnvio(); me._dormindo = true; me.bubble.innerHTML = '<b>' + (cfg.nome || 'Gênio') + '</b><span class="cta-txt">Zzz... ' + (cfg.dormindo || 'toque para me acordar') + '</span>'; me.bubble.classList.add('on'); me.posBubble(); var acorda = function () { d.removeEventListener('pointerdown', acorda, true); d.removeEventListener('keydown', acorda, true); try { var AC = w.AudioContext || w.webkitAudioContext; me._ac = me._ac || new AC(); me._ac.resume && me._ac.resume(); } catch (e) {} me._liberado = true; me._humInicial = true; setTimeout(function () { me._dormindo = false; me.roteiro(0, bts); }, 150); }; d.addEventListener('pointerdown', acorda, true); d.addEventListener('keydown', acorda, true); return; } me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), bts); if (cfg.saudacao2) { me._etapa = 1; me.continuar(cfg.saudacao2, bts, cfg.pausa || 3000); } }, cfg.sprites ? 1400 : 600);
   };
 
 
