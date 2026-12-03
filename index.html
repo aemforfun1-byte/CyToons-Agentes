@@ -21,7 +21,7 @@ textarea{resize:vertical}
 .item .del{position:absolute;top:6px;right:8px;border:0;background:none;color:#c33;font-size:18px;cursor:pointer}
 .item input,.item textarea{margin-bottom:6px}
 button.add,button.main{border:0;border-radius:999px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:14px}
-button.add{background:#eee}button.main{background:#FF7A1A;color:#fff}
+button.add{background:#eee}button.main{background:#3A8EE6;color:#fff}
 .preview .card{padding:0;overflow:hidden}
 .ptools{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid #eee;background:#fff}
 /* loja de mentira */
@@ -51,13 +51,13 @@ footer{text-align:center;padding:20px;color:#888;font-size:13px}
   <div class="editor">
     <div class="card">
       <h2>Assistente</h2>
-      <label>Nome</label><input type="text" id="f-nome" value="Tito">
+      <label>Nome</label><input type="text" id="f-nome" value="Gênio">
       <div class="row">
-        <div style="flex:1"><label>Cor</label><input type="color" id="f-cor" value="#FF7A1A" style="width:100%;height:40px;border:0;background:none"></div>
+        <div style="flex:1"><label>Cor</label><input type="color" id="f-cor" value="#3A8EE6" style="width:100%;height:40px;border:0;background:none"></div>
         <div style="flex:2"><label>Personalidade</label>
           <select id="f-pers"><option value="formal">Formal</option><option value="amigavel" selected>Amigável</option><option value="divertido">Divertido</option></select></div>
       </div>
-      <label>Saudação</label><textarea id="f-saud" rows="2">Oi! Sou o Tito. Posso te mostrar como esta página funciona?</textarea>
+      <label>Saudação</label><textarea id="f-saud" rows="2">Seu desejo é uma ordem! Sou o Gênio. Quer que eu te mostre esta página?</textarea>
       <div class="row">
         <div style="flex:1"><label><input type="checkbox" id="f-voz" checked> Voz</label></div>
         <div style="flex:1"><label>Posição</label><select id="f-pos"><option value="direita">Canto direito</option><option value="esquerda">Canto esquerdo</option></select></div>
@@ -141,7 +141,7 @@ footer{text-align:center;padding:20px;color:#888;font-size:13px}
 
   function config(){
     return {
-      nome:$('f-nome').value||'Tito', cor:$('f-cor').value, personalidade:$('f-pers').value,
+      nome:$('f-nome').value||'Gênio', cor:$('f-cor').value, personalidade:$('f-pers').value,
       saudacao:$('f-saud').value, voz:$('f-voz').checked, posicao:$('f-pos').value,
       perguntas:qa.filter(function(x){return x.p&&x.r}), passos:passos.filter(function(p){return p.seletor&&p.texto})
     };
@@ -175,7 +175,7 @@ footer{text-align:center;padding:20px;color:#888;font-size:13px}
   $('add-passo').onclick = function(){ passos.push({nome:'',seletor:'',texto:''}); renderPassos(); };
   $('add-qa').onclick = function(){ qa.push({p:'',r:''}); renderQA(); };
   $('f-nome').addEventListener('input', function(){
-    var s = $('f-saud'); s.value = s.value.replace(/Sou o [^.!,]+/, 'Sou o ' + (this.value||'Tito'));
+    var s = $('f-saud'); s.value = s.value.replace(/Sou o [^.!,]+/, 'Sou o ' + (this.value||'Gênio'));
   });
   $('b-tour').onclick = function(){ agente && agente.tour(); };
   $('b-saud').onclick = function(){ if(!agente) return; agente.home(); agente.acenar(); agente.falar(config().saudacao); };

@@ -79,48 +79,70 @@
 
   Agente.prototype.build = function () {
     var cfg = this.cfg, self = this;
-    var cor = cfg.cor || '#FF7A1A';
+    var cor = cfg.cor || '#3A8EE6';
     this.style = d.createElement('style');
     this.style.textContent = css(cor);
     d.head.appendChild(this.style);
 
     var root = this.root = d.createElement('div');
     root.className = 'cta-root';
-    var svg = el('svg', { viewBox: '-10 -10 120 130' });
+    var svg = el('svg', { viewBox: '-10 -10 120 132' });
     var bob = el('g', { 'class': 'cta-bob' }, svg);
+    var OURO = '#F5B935', LINHA = '#2a1d3a';
+    // lâmpada mágica e fumaça (atrás de tudo)
+    el('path', { d: 'M40 88 C30 96 34 104 46 104 C58 104 70 100 76 108', stroke: cor, 'stroke-width': 14, fill: 'none', 'stroke-linecap': 'round', opacity: .55 }, bob);
+    el('path', { d: 'M44 86 C36 94 40 100 50 100 C62 100 70 98 76 106', stroke: cor, 'stroke-width': 8, fill: 'none', 'stroke-linecap': 'round' }, bob);
+    var lamp = el('g', {}, svg);
+    el('path', { d: 'M52 110 Q66 100 80 110 Q92 108 100 100 Q98 112 86 116 L58 116 Q50 116 52 110Z', fill: OURO, stroke: LINHA, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, lamp);
+    el('path', { d: 'M54 112 Q42 106 44 98', stroke: LINHA, 'stroke-width': 2.5, fill: 'none' }, lamp);
+    el('ellipse', { cx: 70, cy: 118, rx: 12, ry: 3, fill: OURO, stroke: LINHA, 'stroke-width': 2 }, lamp);
+    el('circle', { cx: 66, cy: 104, r: 2.5, fill: '#e0453a' }, lamp);
     // braços (atrás do corpo)
+    var braco = function (dd, cx, cy, g) {
+      el('path', { d: dd, stroke: LINHA, 'stroke-width': 10, fill: 'none', 'stroke-linecap': 'round' }, g);
+      el('path', { d: dd, stroke: cor, 'stroke-width': 6, fill: 'none', 'stroke-linecap': 'round' }, g);
+      el('circle', { cx: cx, cy: cy - 7, r: 4.5, fill: OURO, stroke: LINHA, 'stroke-width': 1.5 }, g);
+      el('circle', { cx: cx, cy: cy, r: 6, fill: cor, stroke: LINHA, 'stroke-width': 2.5 }, g);
+    };
     this.armL = el('g', { 'class': 'cta-arm', style: 'transform-origin:22px 66px' }, bob);
     var aL = el('g', { 'class': 'cta-idleL', style: 'transform-origin:22px 66px' }, this.armL);
-    el('path', { d: 'M22 66 Q8 76 4 90', stroke: '#3a2a20', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, aL);
-    el('circle', { cx: 4, cy: 92, r: 6, fill: '#fff', stroke: '#3a2a20', 'stroke-width': 2.5 }, aL);
+    braco('M24 66 Q8 76 4 90', 4, 92, aL);
     this.armR = el('g', { 'class': 'cta-arm', style: 'transform-origin:78px 66px' }, bob);
     this.armRidle = el('g', { 'class': 'cta-idleR', style: 'transform-origin:78px 66px' }, this.armR);
-    el('path', { d: 'M78 66 Q92 76 96 90', stroke: '#3a2a20', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, this.armRidle);
-    el('circle', { cx: 96, cy: 92, r: 6, fill: '#fff', stroke: '#3a2a20', 'stroke-width': 2.5 }, this.armRidle);
+    braco('M76 66 Q92 76 96 90', 96, 92, this.armRidle);
     // dedo indicador (aparece ao apontar)
-    this.finger = el('path', { d: 'M99 94 L106 100', stroke: '#3a2a20', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0 }, this.armRidle);
-    // corpo gotinha
-    this.body = el('path', { d: 'M50 2 C50 2 14 48 14 74 C14 96 30 110 50 110 C70 110 86 96 86 74 C86 48 50 2 50 2Z', fill: cor, stroke: '#3a2a20', 'stroke-width': 2.5 }, bob);
-    el('ellipse', { cx: 36, cy: 60, rx: 6, ry: 12, fill: '#fff', opacity: .35, transform: 'rotate(20 36 60)' }, bob);
-    // pés
-    el('ellipse', { cx: 38, cy: 112, rx: 9, ry: 4, fill: '#3a2a20' }, bob);
-    el('ellipse', { cx: 62, cy: 112, rx: 9, ry: 4, fill: '#3a2a20' }, bob);
+    this.finger = el('path', { d: 'M99 94 L106 100', stroke: LINHA, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0 }, this.armRidle);
+    // tronco com colete
+    this.body = el('path', { d: 'M26 70 Q26 60 38 60 L62 60 Q74 60 74 70 Q72 86 50 92 Q28 86 26 70Z', fill: cor, stroke: LINHA, 'stroke-width': 2.5 }, bob);
+    el('path', { d: 'M38 60 Q36 76 42 88 M62 60 Q64 76 58 88', stroke: '#7b3fa0', 'stroke-width': 5, fill: 'none', 'stroke-linecap': 'round' }, bob);
+    el('path', { d: 'M30 82 Q50 90 70 82', stroke: OURO, 'stroke-width': 3, fill: 'none' }, bob);
+    // cabeça
+    el('ellipse', { cx: 50, cy: 50, rx: 25, ry: 24, fill: cor, stroke: LINHA, 'stroke-width': 2.5 }, bob);
+    el('ellipse', { cx: 24, cy: 52, rx: 4, ry: 6, fill: cor, stroke: LINHA, 'stroke-width': 2 }, bob);
+    el('ellipse', { cx: 76, cy: 52, rx: 4, ry: 6, fill: cor, stroke: LINHA, 'stroke-width': 2 }, bob);
+    el('circle', { cx: 23, cy: 59, r: 2.2, fill: OURO, stroke: LINHA, 'stroke-width': 1 }, bob);
+    // turbante com joia e pena
+    el('path', { d: 'M24 38 Q22 14 50 10 Q78 14 76 38 Q50 30 24 38Z', fill: '#fff6e6', stroke: LINHA, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, bob);
+    el('path', { d: 'M28 30 Q50 20 72 30 M30 22 Q50 14 70 22', stroke: '#e8d3b0', 'stroke-width': 2, fill: 'none' }, bob);
+    el('path', { d: 'M52 16 Q60 -4 70 -6 Q62 6 56 18Z', fill: '#e0453a', stroke: LINHA, 'stroke-width': 1.5 }, bob);
+    el('path', { d: 'M50 18 l6 6 l-6 6 l-6 -6Z', fill: '#e0453a', stroke: OURO, 'stroke-width': 2 }, bob);
     // olhos
     this.face = el('g', {}, bob);
     var eyes = el('g', {}, this.face);
-    [38, 62].forEach(function (x) {
+    [40, 60].forEach(function (x) {
       var g = el('g', { 'class': 'cta-eye', style: 'transform-origin:' + x + 'px 50px' }, eyes);
-      el('ellipse', { cx: x, cy: 50, rx: 8, ry: 10, fill: '#fff', stroke: '#3a2a20', 'stroke-width': 2 }, g);
-      el('circle', { cx: x + 1, cy: 52, r: 4, fill: '#1d1d1f', 'class': 'cta-pupil' }, g);
-      el('circle', { cx: x + 2.5, cy: 50, r: 1.3, fill: '#fff' }, g);
+      el('ellipse', { cx: x, cy: 50, rx: 7, ry: 9, fill: '#fff', stroke: LINHA, 'stroke-width': 2 }, g);
+      el('circle', { cx: x + 1, cy: 52, r: 3.6, fill: '#1d1d1f', 'class': 'cta-pupil' }, g);
+      el('circle', { cx: x + 2.3, cy: 50, r: 1.2, fill: '#fff' }, g);
     });
     this.eyes = eyes;
     this.brows = el('g', { style: 'transition:transform .2s' }, this.face);
-    el('path', { d: 'M31 37 Q38 33 45 37', stroke: '#3a2a20', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, this.brows);
-    el('path', { d: 'M55 37 Q62 33 69 37', stroke: '#3a2a20', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, this.brows);
-    this.mouth = el('path', { d: MOUTHS.sorriso, stroke: '#3a2a20', 'stroke-width': 2.5, fill: '#7a2a2a', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.face);
-    el('circle', { cx: 28, cy: 64, r: 4, fill: '#ff4d6d', opacity: .35 }, this.face);
-    el('circle', { cx: 72, cy: 64, r: 4, fill: '#ff4d6d', opacity: .35 }, this.face);
+    el('path', { d: 'M32 39 Q39 35 46 40', stroke: LINHA, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, this.brows);
+    el('path', { d: 'M54 40 Q61 35 68 39', stroke: LINHA, 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round' }, this.brows);
+    // bigode e cavanhaque
+    el('path', { d: 'M50 61 Q42 58 34 64 Q42 63 50 63 Q58 63 66 64 Q58 58 50 61Z', fill: LINHA }, this.face);
+    el('path', { d: 'M45 74 Q50 86 55 74Z', fill: LINHA }, bob);
+    this.mouth = el('path', { d: MOUTHS.sorriso, stroke: LINHA, 'stroke-width': 2.5, fill: '#7a2a2a', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.face);
     root.appendChild(svg);
     this.svg = svg;
 
@@ -137,7 +159,7 @@
     this._onResize = function () { if (!me.alvo) me.home(); else me.irPara(me.alvo, true); };
     w.addEventListener('resize', this._onResize);
     w.addEventListener('scroll', this._onResize, true);
-    setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Oi! Sou o ' + (cfg.nome || 'Tito') + '. Posso te mostrar como esta página funciona?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, 600);
+    setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, 600);
   };
 
   Agente.prototype.area = function () {
@@ -249,7 +271,7 @@
     var self = this, cfg = this.cfg, b = this.bubble;
     this.calar();
     this.pensar(false);
-    b.innerHTML = '<b>' + (cfg.nome || 'Tito') + '</b><span class="cta-txt"></span>';
+    b.innerHTML = '<b>' + (cfg.nome || 'Gênio') + '</b><span class="cta-txt"></span>';
     var span = b.querySelector('.cta-txt');
     var btns = d.createElement('div');
     btns.className = 'cta-btns';
@@ -384,7 +406,7 @@
     });
     var b = this.bubble;
     this.calar();
-    b.innerHTML = '<b>' + (cfg.nome || 'Tito') + '</b><span class="cta-dots"><span></span><span></span><span></span></span>';
+    b.innerHTML = '<b>' + (cfg.nome || 'Gênio') + '</b><span class="cta-dots"><span></span><span></span><span></span></span>';
     this.posBubble();
     this.pensar(true);
     setTimeout(function () {
