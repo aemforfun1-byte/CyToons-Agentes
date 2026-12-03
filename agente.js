@@ -1,0 +1,429 @@
+/*!
+ * CyToons Agente v0.1 — assistente 2D animado (estilo Clippy) para sites.
+ * CyToons Interactive · cytoons.com
+ * Uso: CyToonsAgente.init({ nome, cor, personalidade, saudacao, voz, perguntas:[{p,r}], passos:[{seletor,nome,texto}] })
+ */
+(function (w, d) {
+  'use strict';
+  if (w.CyToonsAgente && w.CyToonsAgente._loaded) return;
+
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var MOUTHS = {
+    fechada: 'M38 66 Q50 70 62 66',
+    A: 'M40 63 Q50 80 60 63 Q50 66 40 63Z',
+    E: 'M38 65 Q50 73 62 65 Q50 67 38 65Z',
+    O: 'M45 64 Q50 76 55 64 Q50 60 45 64Z',
+    sorriso: 'M36 63 Q50 78 64 63'
+  };
+  var VISEMES = ['A', 'E', 'O', 'fechada', 'A', 'sorriso', 'E', 'O'];
+
+  var TOM = {
+    formal: { fallback: 'Ainda não tenho essa informação. Por favor, utilize o formulário de contato que a equipe responde.', fim: '' },
+    amigavel: { fallback: 'Boa pergunta! Ainda não sei isso, mas a equipe pode te responder pelo formulário.', fim: '' },
+    divertido: { fallback: 'Opa, essa me pegou! 😅 Manda pelo formulário que o pessoal te responde rapidinho.', fim: ' 😉' }
+  };
+
+  function norm(s) {
+    return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
+  }
+  var STOP = { o: 1, a: 1, os: 1, as: 1, de: 1, da: 1, do: 1, e: 1, que: 1, eu: 1, um: 1, uma: 1, fica: 0, voces: 0, como: 1, qual: 1, onde: 1, me: 1, para: 1, pra: 1, no: 1, na: 1, em: 1, se: 1, tem: 1, e_: 1 };
+  function words(s) {
+    return norm(s).split(/\s+/).filter(function (x) { return x.length > 2 && !STOP[x]; });
+  }
+  function score(q, text) {
+    var a = words(q), b = words(text), hit = 0;
+    a.forEach(function (x) {
+      for (var i = 0; i < b.length; i++) {
+        var y = b[i];
+        if (x === y || (x.length > 4 && y.length > 4 && (x.indexOf(y.slice(0, 5)) === 0 || y.indexOf(x.slice(0, 5)) === 0))) { hit++; break; }
+      }
+    });
+    return a.length ? hit / a.length : 0;
+  }
+
+  function css(cor) {
+    return '' +
+      '.cta-root{position:fixed;z-index:2147483000;width:110px;height:130px;transition:left .6s cubic-bezier(.4,1.4,.5,1),top .6s cubic-bezier(.4,1.4,.5,1);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent}' +
+      '.cta-root svg{width:110px;height:130px;overflow:visible;cursor:pointer;filter:drop-shadow(0 6px 8px rgba(0,0,0,.18))}' +
+      '.cta-bob{animation:cta-bob 2.4s ease-in-out infinite;transform-origin:50px 100px}' +
+      '@keyframes cta-bob{0%,100%{transform:translateY(0) scaleY(1)}50%{transform:translateY(-4px) scaleY(1.02)}}' +
+      '.cta-arm{transition:transform .35s cubic-bezier(.4,1.5,.5,1)}' +
+      '.cta-idleL{animation:cta-swL 2.4s ease-in-out infinite}.cta-idleR{animation:cta-swR 2.4s ease-in-out infinite}' +
+      '@keyframes cta-swL{0%,100%{transform:rotate(0)}50%{transform:rotate(8deg)}}@keyframes cta-swR{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}' +
+      '.cta-wave{animation:cta-wave .45s ease-in-out 4 alternate}@keyframes cta-wave{from{transform:rotate(-150deg)}to{transform:rotate(-110deg)}}' +
+      '.cta-eye{transition:transform .08s}.cta-blink .cta-eye{transform:scaleY(.1)}' +
+      '.cta-bubble{position:fixed;z-index:2147483001;max-width:260px;min-width:160px;background:#fff;color:#1d1d1f;border-radius:16px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 8px 28px rgba(0,0,0,.18);border:2px solid ' + cor + ';transition:opacity .2s,transform .2s;opacity:0;transform:scale(.9);pointer-events:none}' +
+      '.cta-bubble.on{opacity:1;transform:scale(1);pointer-events:auto}' +
+      '.cta-bubble b{display:block;font-size:12px;color:' + cor + ';margin-bottom:4px}' +
+      '.cta-btns{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}' +
+      '.cta-btns button,.cta-chat button{border:0;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;background:' + cor + ';color:#fff;font-weight:600}' +
+      '.cta-btns button.sec{background:#eee;color:#333}' +
+      '.cta-chat{display:flex;gap:6px;margin-top:10px}.cta-chat input{flex:1;min-width:0;border:1px solid #ccc;border-radius:999px;padding:6px 10px;font-size:14px}' +
+      '.cta-dots span{display:inline-block;width:6px;height:6px;margin:0 2px;border-radius:50%;background:' + cor + ';animation:cta-dot 1s infinite}' +
+      '.cta-dots span:nth-child(2){animation-delay:.15s}.cta-dots span:nth-child(3){animation-delay:.3s}@keyframes cta-dot{0%,100%{opacity:.2}50%{opacity:1}}' +
+      '.cta-hl{outline:3px solid ' + cor + '!important;outline-offset:4px;border-radius:8px;animation:cta-pulse 1.2s ease-in-out infinite!important}' +
+      '@keyframes cta-pulse{0%,100%{box-shadow:0 0 0 0 ' + cor + '66}50%{box-shadow:0 0 0 10px ' + cor + '00}}';
+  }
+
+  function el(tag, attrs, parent) {
+    var e = d.createElementNS(SVGNS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  function Agente(cfg) {
+    this.cfg = cfg;
+    this.build();
+  }
+
+  Agente.prototype.build = function () {
+    var cfg = this.cfg, self = this;
+    var cor = cfg.cor || '#FF7A1A';
+    this.style = d.createElement('style');
+    this.style.textContent = css(cor);
+    d.head.appendChild(this.style);
+
+    var root = this.root = d.createElement('div');
+    root.className = 'cta-root';
+    var svg = el('svg', { viewBox: '-10 -10 120 130' });
+    var bob = el('g', { 'class': 'cta-bob' }, svg);
+    // braços (atrás do corpo)
+    this.armL = el('g', { 'class': 'cta-arm', style: 'transform-origin:22px 66px' }, bob);
+    var aL = el('g', { 'class': 'cta-idleL', style: 'transform-origin:22px 66px' }, this.armL);
+    el('path', { d: 'M22 66 Q8 76 4 90', stroke: '#3a2a20', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, aL);
+    el('circle', { cx: 4, cy: 92, r: 6, fill: '#fff', stroke: '#3a2a20', 'stroke-width': 2.5 }, aL);
+    this.armR = el('g', { 'class': 'cta-arm', style: 'transform-origin:78px 66px' }, bob);
+    this.armRidle = el('g', { 'class': 'cta-idleR', style: 'transform-origin:78px 66px' }, this.armR);
+    el('path', { d: 'M78 66 Q92 76 96 90', stroke: '#3a2a20', 'stroke-width': 4, fill: 'none', 'stroke-linecap': 'round' }, this.armRidle);
+    el('circle', { cx: 96, cy: 92, r: 6, fill: '#fff', stroke: '#3a2a20', 'stroke-width': 2.5 }, this.armRidle);
+    // dedo indicador (aparece ao apontar)
+    this.finger = el('path', { d: 'M99 94 L106 100', stroke: '#3a2a20', 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0 }, this.armRidle);
+    // corpo gotinha
+    this.body = el('path', { d: 'M50 2 C50 2 14 48 14 74 C14 96 30 110 50 110 C70 110 86 96 86 74 C86 48 50 2 50 2Z', fill: cor, stroke: '#3a2a20', 'stroke-width': 2.5 }, bob);
+    el('ellipse', { cx: 36, cy: 60, rx: 6, ry: 12, fill: '#fff', opacity: .35, transform: 'rotate(20 36 60)' }, bob);
+    // pés
+    el('ellipse', { cx: 38, cy: 112, rx: 9, ry: 4, fill: '#3a2a20' }, bob);
+    el('ellipse', { cx: 62, cy: 112, rx: 9, ry: 4, fill: '#3a2a20' }, bob);
+    // olhos
+    this.face = el('g', {}, bob);
+    var eyes = el('g', {}, this.face);
+    [38, 62].forEach(function (x) {
+      var g = el('g', { 'class': 'cta-eye', style: 'transform-origin:' + x + 'px 50px' }, eyes);
+      el('ellipse', { cx: x, cy: 50, rx: 8, ry: 10, fill: '#fff', stroke: '#3a2a20', 'stroke-width': 2 }, g);
+      el('circle', { cx: x + 1, cy: 52, r: 4, fill: '#1d1d1f', 'class': 'cta-pupil' }, g);
+      el('circle', { cx: x + 2.5, cy: 50, r: 1.3, fill: '#fff' }, g);
+    });
+    this.eyes = eyes;
+    this.brows = el('g', { style: 'transition:transform .2s' }, this.face);
+    el('path', { d: 'M31 37 Q38 33 45 37', stroke: '#3a2a20', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, this.brows);
+    el('path', { d: 'M55 37 Q62 33 69 37', stroke: '#3a2a20', 'stroke-width': 2.5, fill: 'none', 'stroke-linecap': 'round' }, this.brows);
+    this.mouth = el('path', { d: MOUTHS.sorriso, stroke: '#3a2a20', 'stroke-width': 2.5, fill: '#7a2a2a', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, this.face);
+    el('circle', { cx: 28, cy: 64, r: 4, fill: '#ff4d6d', opacity: .35 }, this.face);
+    el('circle', { cx: 72, cy: 64, r: 4, fill: '#ff4d6d', opacity: .35 }, this.face);
+    root.appendChild(svg);
+    this.svg = svg;
+
+    var bub = this.bubble = d.createElement('div');
+    bub.className = 'cta-bubble';
+    (cfg.container || d.body).appendChild(root);
+    (cfg.container || d.body).appendChild(bub);
+
+    svg.addEventListener('click', function () { self.abrirChat(); });
+    this.home();
+    this.blinkLoop();
+    this.ligarAjudaContextual();
+    var me = this;
+    this._onResize = function () { if (!me.alvo) me.home(); else me.irPara(me.alvo, true); };
+    w.addEventListener('resize', this._onResize);
+    w.addEventListener('scroll', this._onResize, true);
+    setTimeout(function () { me.acenar(); me.falar(cfg.saudacao || ('Oi! Sou o ' + (cfg.nome || 'Tito') + '. Posso te mostrar como esta página funciona?'), [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]); }, 600);
+  };
+
+  Agente.prototype.area = function () {
+    var c = this.cfg.container;
+    if (c) { var r = c.getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width, h: r.height }; }
+    return { l: 0, t: 0, w: w.innerWidth, h: w.innerHeight };
+  };
+
+  Agente.prototype.pos = function (x, y) {
+    this.x = x; this.y = y;
+    this.root.style.left = x + 'px';
+    this.root.style.top = y + 'px';
+    this.posBubble();
+  };
+
+  Agente.prototype.home = function () {
+    var a = this.area(), esq = this.cfg.posicao === 'esquerda';
+    this.alvo = null;
+    this.pos(esq ? a.l + 12 : a.l + a.w - 122, a.t + a.h - 142);
+    this.apontar(null);
+  };
+
+  Agente.prototype.posBubble = function () {
+    var b = this.bubble, a = this.area();
+    var bw = Math.min(260, a.w - 24);
+    b.style.maxWidth = bw + 'px';
+    var bh = b.offsetHeight || 80;
+    var left = this.x + 55 - bw / 2;
+    left = Math.max(a.l + 8, Math.min(left, a.l + a.w - bw - 8));
+    var top = this.y - bh - 6;
+    if (top < a.t + 8) top = this.y + 135;
+    b.style.left = left + 'px';
+    b.style.top = top + 'px';
+  };
+
+  Agente.prototype.blinkLoop = function () {
+    var self = this;
+    clearTimeout(this._blink);
+    this._blink = setTimeout(function () {
+      self.svg.classList.add('cta-blink');
+      setTimeout(function () { self.svg.classList.remove('cta-blink'); self.blinkLoop(); }, 130);
+    }, 2000 + Math.random() * 4000);
+  };
+
+  Agente.prototype.acenar = function () {
+    var r = this.armRidle;
+    this.armR.style.transform = 'rotate(0deg)';
+    r.classList.remove('cta-idleR');
+    r.classList.add('cta-wave');
+    setTimeout(function () { r.classList.remove('cta-wave'); r.classList.add('cta-idleR'); }, 1900);
+  };
+
+  Agente.prototype.pensar = function (on) {
+    this.brows.style.transform = on ? 'translateY(-4px)' : '';
+    var pupils = this.eyes.querySelectorAll('.cta-pupil');
+    for (var i = 0; i < pupils.length; i++) pupils[i].setAttribute('cy', on ? 47 : 52);
+    this.armL.style.transform = on ? 'rotate(-120deg)' : '';
+  };
+
+  Agente.prototype.apontar = function (target) {
+    if (!target) {
+      this.armR.style.transform = '';
+      this.armRidle.classList.add('cta-idleR');
+      this.finger.setAttribute('opacity', 0);
+      return;
+    }
+    var r = target.getBoundingClientRect();
+    var sx = this.x + 87, sy = this.y + 70; // ombro direito aproximado na tela
+    var tx = r.left + r.width / 2, ty = r.top + r.height / 2;
+    var ang = Math.atan2(ty - sy, tx - sx) * 180 / Math.PI;
+    var base = Math.atan2(24, 18) * 180 / Math.PI; // ângulo de repouso do braço
+    this.armRidle.classList.remove('cta-idleR');
+    this.armR.style.transform = 'rotate(' + (ang - base) + 'deg)';
+    this.finger.setAttribute('opacity', 1);
+  };
+
+  Agente.prototype.irPara = function (target, semScroll) {
+    var self = this;
+    this.alvo = target;
+    if (!semScroll && target.scrollIntoView) {
+      try { target.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { target.scrollIntoView(); }
+    }
+    setTimeout(function () {
+      var a = self.area(), r = target.getBoundingClientRect();
+      var x = r.left - 120;
+      if (x < a.l + 4) x = r.right + 10;
+      if (x + 110 > a.l + a.w) x = Math.max(a.l + 4, Math.min(r.left, a.l + a.w - 114));
+      var y = r.top + r.height / 2 - 70;
+      if (x === Math.max(a.l + 4, Math.min(r.left, a.l + a.w - 114))) y = r.bottom + 8; // sem espaço lateral: fica embaixo
+      y = Math.max(a.t + 4, Math.min(y, a.t + a.h - 134));
+      self.pos(x, y);
+      setTimeout(function () { self.apontar(target); }, 450);
+    }, semScroll ? 0 : 350);
+  };
+
+  Agente.prototype.destacar = function (target) {
+    if (this._hl) this._hl.classList.remove('cta-hl');
+    this._hl = target;
+    if (target) target.classList.add('cta-hl');
+  };
+
+  Agente.prototype.calar = function () {
+    clearInterval(this._mouthT); clearTimeout(this._typeT);
+    if (w.speechSynthesis) w.speechSynthesis.cancel();
+    this.mouth.setAttribute('d', MOUTHS.sorriso);
+  };
+
+  Agente.prototype.falar = function (texto, botoes, extraHTML) {
+    var self = this, cfg = this.cfg, b = this.bubble;
+    this.calar();
+    this.pensar(false);
+    b.innerHTML = '<b>' + (cfg.nome || 'Tito') + '</b><span class="cta-txt"></span>';
+    var span = b.querySelector('.cta-txt');
+    var btns = d.createElement('div');
+    btns.className = 'cta-btns';
+    (botoes || []).forEach(function (bt) {
+      var x = d.createElement('button');
+      x.textContent = bt[0];
+      if (bt[2]) x.className = bt[2];
+      x.onclick = function (e) { e.stopPropagation(); bt[1](); };
+      btns.appendChild(x);
+    });
+    if (botoes && botoes.length) b.appendChild(btns);
+    if (extraHTML) b.appendChild(extraHTML);
+    b.classList.add('on');
+    this.posBubble();
+
+    var i = 0, v = 0;
+    this._mouthT = setInterval(function () {
+      self.mouth.setAttribute('d', MOUTHS[VISEMES[v++ % VISEMES.length]]);
+    }, 110);
+    var typing = function () {
+      span.textContent = texto.slice(0, ++i);
+      self.posBubble();
+      if (i < texto.length) self._typeT = setTimeout(typing, 28);
+      else if (!self._speaking) self.fimFala();
+    };
+    typing();
+
+    this._speaking = false;
+    if (cfg.voz !== false && w.speechSynthesis && w.SpeechSynthesisUtterance) {
+      try {
+        var u = new SpeechSynthesisUtterance(texto.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ''));
+        u.lang = 'pt-BR';
+        u.rate = cfg.velocidade || 1.05;
+        u.pitch = 1.25;
+        var vs = w.speechSynthesis.getVoices().filter(function (x) { return /pt[-_]BR/i.test(x.lang); });
+        if (vs.length) u.voice = vs[0];
+        this._speaking = true;
+        u.onend = u.onerror = function () { self._speaking = false; if (i >= texto.length) self.fimFala(); };
+        w.speechSynthesis.speak(u);
+      } catch (e) { this._speaking = false; }
+    }
+  };
+
+  Agente.prototype.fimFala = function () {
+    clearInterval(this._mouthT);
+    this.mouth.setAttribute('d', MOUTHS.sorriso);
+  };
+
+  Agente.prototype.fecharBalao = function () {
+    this.calar();
+    this.bubble.classList.remove('on');
+  };
+
+  Agente.prototype.passosValidos = function () {
+    var base = this.cfg.container || d;
+    return (this.cfg.passos || []).map(function (p) {
+      var t = null;
+      try { t = base.querySelector(p.seletor); } catch (e) {}
+      return t ? { p: p, el: t } : null;
+    }).filter(Boolean);
+  };
+
+  Agente.prototype.tour = function (idx) {
+    var self = this, ps = this.passosValidos();
+    idx = idx || 0;
+    if (idx >= ps.length) {
+      this.destacar(null); this.home(); this.acenar();
+      this.falar('Pronto! Se precisar, é só tocar em mim.' + (TOM[this.cfg.personalidade] || TOM.amigavel).fim, [['Fechar', function () { self.fecharBalao(); }, 'sec']]);
+      return;
+    }
+    var s = ps[idx];
+    this.fecharBalao();
+    this.destacar(s.el);
+    this.irPara(s.el);
+    setTimeout(function () {
+      self.falar(s.p.texto, [
+        [idx + 1 < ps.length ? 'Próximo' : 'Concluir', function () { self.tour(idx + 1); }],
+        ['Pular', function () { self.destacar(null); self.home(); self.fecharBalao(); }, 'sec']
+      ]);
+    }, 900);
+  };
+
+  Agente.prototype.explicar = function (s) {
+    var self = this;
+    this.fecharBalao();
+    this.destacar(s.el);
+    this.irPara(s.el);
+    setTimeout(function () {
+      self.falar(s.p.texto, [['Ok', function () { self.destacar(null); self.home(); self.fecharBalao(); }, 'sec']]);
+    }, 900);
+  };
+
+  Agente.prototype.ligarAjudaContextual = function () {
+    var self = this;
+    this._hover = null;
+    this.passosValidos().forEach(function (s) {
+      if (s.el._ctaBound) return;
+      s.el._ctaBound = true;
+      s.el.addEventListener('mouseenter', function () {
+        clearTimeout(self._hover);
+        self._hover = setTimeout(function () { if (self._hl !== s.el && !self.bubble.classList.contains('on')) self.explicar(s); }, 1000);
+      });
+      s.el.addEventListener('mouseleave', function () { clearTimeout(self._hover); });
+      s.el.addEventListener('click', function (e) { if (self.bubble.contains(e.target)) return; if (self._hl !== s.el) self.explicar(s); });
+    });
+  };
+
+  Agente.prototype.abrirChat = function () {
+    var self = this;
+    var box = d.createElement('div');
+    box.className = 'cta-chat';
+    box.innerHTML = '<input type="text" placeholder="Digite sua dúvida..."><button>Enviar</button>';
+    var inp = box.querySelector('input');
+    var go = function () { var q = inp.value.trim(); if (q) self.responder(q); };
+    box.querySelector('button').onclick = function (e) { e.stopPropagation(); go(); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    this.destacar(null);
+    this.falar('Em que posso ajudar?', [], box);
+    setTimeout(function () { inp.focus(); }, 50);
+  };
+
+  Agente.prototype.responder = function (q) {
+    var self = this, cfg = this.cfg;
+    var best = null, bs = 0;
+    (cfg.perguntas || []).forEach(function (x) {
+      var s = score(q, x.p + ' ' + x.p + ' ' + x.r);
+      if (s > bs) { bs = s; best = { tipo: 'qa', x: x }; }
+    });
+    this.passosValidos().forEach(function (s) {
+      var sc = score(q, (s.p.nome || '') + ' ' + (s.p.nome || '') + ' ' + s.p.texto);
+      if (sc > bs) { bs = sc; best = { tipo: 'passo', x: s }; }
+    });
+    var b = this.bubble;
+    this.calar();
+    b.innerHTML = '<b>' + (cfg.nome || 'Tito') + '</b><span class="cta-dots"><span></span><span></span><span></span></span>';
+    this.posBubble();
+    this.pensar(true);
+    setTimeout(function () {
+      var tom = TOM[cfg.personalidade] || TOM.amigavel;
+      if (best && bs >= 0.34) {
+        if (best.tipo === 'passo') return self.explicar(best.x);
+        self.destacar(null); self.home();
+        self.falar(best.x.r + tom.fim, [['Outra dúvida', function () { self.abrirChat(); }], ['Fechar', function () { self.fecharBalao(); }, 'sec']]);
+      } else {
+        var form = self.passosValidos().filter(function (s) { return /form|contato/i.test(s.p.seletor + ' ' + (s.p.nome || '')); })[0];
+        if (form) { self.destacar(form.el); self.irPara(form.el); }
+        setTimeout(function () {
+          self.falar(tom.fallback, [['Outra dúvida', function () { self.abrirChat(); }], ['Fechar', function () { self.destacar(null); self.home(); self.fecharBalao(); }, 'sec']]);
+        }, form ? 900 : 0);
+      }
+    }, 700);
+  };
+
+  Agente.prototype.destruir = function () {
+    this.calar();
+    clearTimeout(this._blink);
+    this.destacar(null);
+    w.removeEventListener('resize', this._onResize);
+    w.removeEventListener('scroll', this._onResize, true);
+    this.root.remove(); this.bubble.remove(); this.style.remove();
+  };
+
+  w.CyToonsAgente = {
+    _loaded: true,
+    init: function (cfg) { return new Agente(cfg || {}); }
+  };
+
+  // Auto-init: <script src=".../agente.js" data-config='{...}'></script>
+  var cur = d.currentScript;
+  if (cur && cur.getAttribute('data-config')) {
+    var start = function () {
+      try { w.CyToonsAgente.init(JSON.parse(cur.getAttribute('data-config'))); } catch (e) { console.error('CyToons Agente: config inválida', e); }
+    };
+    if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', start); else start();
+  }
+  if (w.speechSynthesis) w.speechSynthesis.getVoices();
+})(window, document);

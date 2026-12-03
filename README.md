@@ -1,2 +1,12 @@
-# CyToons-Agentes
-Criação de agentes
+# CyToons Agentes
+
+Crie assistentes 2D animados (estilo Clippy) que guiam os visitantes pelo seu site: apontam com o braço, destacam botões, falam em português e respondem dúvidas.
+
+- `index.html`: o editor (nome, cor, personalidade, guia da tela, perguntas) com pré-visualização e código para copiar.
+- `agente.js`: o motor do mascote. Use num site com:
+
+```html
+<script src="https://aemforfun1-byte.github.io/CyToons-Agentes/agente.js" data-config='{"nome":"Tito","cor":"#FF7A1A","passos":[{"nome":"Busca","seletor":"#busca","texto":"Aqui você procura qualquer produto."}]}'></script>
+```
+
+CyToons Interactive · cytoons.com

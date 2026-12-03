@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CyToons Agentes — crie seu assistente animado</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f4f2ee;color:#1d1d1f}
+header{padding:18px 20px;background:#1d1d1f;color:#fff}
+header h1{margin:0;font-size:20px}header p{margin:4px 0 0;opacity:.75;font-size:14px}
+.wrap{display:grid;grid-template-columns:380px 1fr;gap:18px;padding:18px;max-width:1300px;margin:auto}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}.preview{order:-1}}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-bottom:16px}
+.card h2{font-size:15px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.04em;color:#666}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;padding:9px 10px;border:1px solid #d6d3cc;border-radius:10px;font:inherit;font-size:14px;background:#fff}
+textarea{resize:vertical}
+.row{display:flex;gap:8px;align-items:center}
+.item{border:1px solid #eee;border-radius:12px;padding:10px;margin-bottom:8px;position:relative;background:#faf9f7}
+.item .del{position:absolute;top:6px;right:8px;border:0;background:none;color:#c33;font-size:18px;cursor:pointer}
+.item input,.item textarea{margin-bottom:6px}
+button.add,button.main{border:0;border-radius:999px;padding:9px 16px;font-weight:600;cursor:pointer;font-size:14px}
+button.add{background:#eee}button.main{background:#FF7A1A;color:#fff}
+.preview .card{padding:0;overflow:hidden}
+.ptools{display:flex;gap:8px;flex-wrap:wrap;padding:12px;border-bottom:1px solid #eee;background:#fff}
+/* loja de mentira */
+#palco{position:relative;height:560px;overflow:hidden;background:#fdfcfa}
+#palco nav{display:flex;gap:16px;align-items:center;padding:12px 16px;background:#2b2d42;color:#fff;font-size:14px}
+#palco nav b{margin-right:auto}
+#carrinho{font-size:20px;cursor:pointer;position:relative}
+#carrinho span{position:absolute;top:-6px;right:-10px;background:#e63946;color:#fff;border-radius:999px;font-size:11px;padding:1px 5px}
+#busca{margin:16px;width:calc(100% - 32px);max-width:420px}
+.produto{margin:0 16px;display:flex;gap:14px;align-items:center;padding:12px;border:1px solid #eee;border-radius:14px;background:#fff;max-width:420px}
+.produto .img{width:80px;height:80px;border-radius:10px;background:linear-gradient(135deg,#ffd6a5,#ffadad)}
+.btn-comprar{border:0;background:#2a9d8f;color:#fff;border-radius:999px;padding:8px 18px;font-weight:700;cursor:pointer;margin-top:6px}
+#contato{margin:16px;max-width:420px;padding:12px;border:1px dashed #bbb;border-radius:14px;background:#fff}
+#contato input{margin-bottom:6px}
+.export textarea{font-family:ui-monospace,Menlo,monospace;font-size:12px;height:160px}
+.nota{font-size:12px;color:#777;margin-top:8px}
+footer{text-align:center;padding:20px;color:#888;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1>CyToons Agentes</h1>
+  <p>Crie um assistente animado que guia os visitantes pelo seu site.</p>
+</header>
+
+<div class="wrap">
+  <div class="editor">
+    <div class="card">
+      <h2>Assistente</h2>
+      <label>Nome</label><input type="text" id="f-nome" value="Tito">
+      <div class="row">
+        <div style="flex:1"><label>Cor</label><input type="color" id="f-cor" value="#FF7A1A" style="width:100%;height:40px;border:0;background:none"></div>
+        <div style="flex:2"><label>Personalidade</label>
+          <select id="f-pers"><option value="formal">Formal</option><option value="amigavel" selected>Amigável</option><option value="divertido">Divertido</option></select></div>
+      </div>
+      <label>Saudação</label><textarea id="f-saud" rows="2">Oi! Sou o Tito. Posso te mostrar como esta página funciona?</textarea>
+      <div class="row">
+        <div style="flex:1"><label><input type="checkbox" id="f-voz" checked> Voz</label></div>
+        <div style="flex:1"><label>Posição</label><select id="f-pos"><option value="direita">Canto direito</option><option value="esquerda">Canto esquerdo</option></select></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Guia da tela</h2>
+      <div id="lista-passos"></div>
+      <button class="add" id="add-passo">+ Adicionar passo</button>
+    </div>
+
+    <div class="card">
+      <h2>Perguntas e respostas</h2>
+      <div id="lista-qa"></div>
+      <button class="add" id="add-qa">+ Adicionar pergunta</button>
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="card">
+      <div class="ptools">
+        <button class="main" id="b-tour">▶ Iniciar tour</button>
+        <button class="add" id="b-saud">Testar saudação</button>
+        <button class="add" id="b-acenar">Acenar</button>
+        <button class="add" id="b-pensar">Pensar</button>
+      </div>
+      <div id="palco">
+        <nav><b>Loja Exemplo</b><span>Início</span><span>Produtos</span><span id="carrinho">🛒<span>2</span></span></nav>
+        <input type="text" id="busca" placeholder="Buscar produtos...">
+        <div class="produto"><div class="img"></div><div><b>Caneca CyToons</b><div>R$ 39,90</div><button class="btn-comprar">Comprar</button></div></div>
+        <form id="contato" onsubmit="return false"><b>Fale com a gente</b><input type="text" placeholder="Seu nome"><input type="text" placeholder="WhatsApp"></form>
+      </div>
+    </div>
+
+    <div class="card export">
+      <h2>Código para seu site</h2>
+      <textarea id="codigo" readonly></textarea>
+      <div class="row" style="margin-top:8px"><button class="main" id="b-copiar">Copiar código</button><span id="copiado" class="nota"></span></div>
+      <p class="nota">Cole antes do &lt;/body&gt; do seu site. Em cada passo do guia, o "seletor" indica o elemento da sua página (ex.: #busca, .btn-comprar).<br>Versão de teste: as respostas vêm da sua base. Na versão completa, o assistente usa IA para responder qualquer pergunta.</p>
+    </div>
+  </div>
+</div>
+<footer>CyToons Interactive · cytoons.com</footer>
+
+<script src="agente.js"></script>
+<script>
+(function(){
+  var URL_JS = 'https://aemforfun1-byte.github.io/CyToons-Agentes/agente.js';
+  var passos = [
+    {nome:'Busca', seletor:'#busca', texto:'Aqui você procura qualquer produto.'},
+    {nome:'Botão Comprar', seletor:'.btn-comprar', texto:'Clique aqui para adicionar ao carrinho.'},
+    {nome:'Carrinho', seletor:'#carrinho', texto:'Seu carrinho fica aqui, com o total da compra.'},
+    {nome:'Formulário de contato', seletor:'#contato', texto:'Ficou com dúvida? Mande sua mensagem por aqui.'}
+  ];
+  var qa = [
+    {p:'O que vocês fazem?', r:'Criamos vídeos animados, edição de vídeo e apps para empresas.'},
+    {p:'Emitem nota fiscal?', r:'Sim, emitimos nota fiscal de serviço (NFS-e).'},
+    {p:'Como faço um orçamento?', r:'Me conta o que precisa e deixe seu WhatsApp no formulário.'}
+  ];
+  var $ = function(id){return document.getElementById(id)};
+  var agente = null, t = null;
+
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
+
+  function renderPassos(){
+    $('lista-passos').innerHTML = passos.map(function(p,i){
+      return '<div class="item"><button class="del" data-i="'+i+'" data-l="p">×</button>'+
+        '<input type="text" data-i="'+i+'" data-k="nome" data-l="p" value="'+esc(p.nome)+'" placeholder="Nome do elemento">'+
+        '<input type="text" data-i="'+i+'" data-k="seletor" data-l="p" value="'+esc(p.seletor)+'" placeholder="Seletor CSS (ex.: #busca)">'+
+        '<textarea rows="2" data-i="'+i+'" data-k="texto" data-l="p" placeholder="Explicação">'+esc(p.texto)+'</textarea></div>';
+    }).join('');
+  }
+  function renderQA(){
+    $('lista-qa').innerHTML = qa.map(function(x,i){
+      return '<div class="item"><button class="del" data-i="'+i+'" data-l="q">×</button>'+
+        '<input type="text" data-i="'+i+'" data-k="p" data-l="q" value="'+esc(x.p)+'" placeholder="Pergunta">'+
+        '<textarea rows="2" data-i="'+i+'" data-k="r" data-l="q" placeholder="Resposta">'+esc(x.r)+'</textarea></div>';
+    }).join('');
+  }
+
+  function config(){
+    return {
+      nome:$('f-nome').value||'Tito', cor:$('f-cor').value, personalidade:$('f-pers').value,
+      saudacao:$('f-saud').value, voz:$('f-voz').checked, posicao:$('f-pos').value,
+      perguntas:qa.filter(function(x){return x.p&&x.r}), passos:passos.filter(function(p){return p.seletor&&p.texto})
+    };
+  }
+
+  function gerarCodigo(c){
+    var json = JSON.stringify(c).replace(/'/g,'&#39;');
+    $('codigo').value = '<!-- Assistente ' + c.nome + ' · CyToons Agentes -->\n<script src="' + URL_JS + '" data-config=\'' + json + '\'><\/script>';
+  }
+
+  function recriar(){
+    var c = config();
+    gerarCodigo(c);
+    if (agente) agente.destruir();
+    c.container = $('palco');
+    agente = CyToonsAgente.init(c);
+  }
+  function agendar(){ clearTimeout(t); t = setTimeout(recriar, 500); }
+
+  document.addEventListener('input', function(e){
+    var el = e.target, i = el.getAttribute('data-i');
+    if (i !== null){ (el.getAttribute('data-l')==='p'?passos:qa)[+i][el.getAttribute('data-k')] = el.value; }
+    if (el.closest('.editor')) agendar();
+  });
+  document.addEventListener('change', function(e){ if (e.target.closest('.editor')) agendar(); });
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('.del'); if(!b) return;
+    (b.getAttribute('data-l')==='p'?passos:qa).splice(+b.getAttribute('data-i'),1);
+    renderPassos(); renderQA(); agendar();
+  });
+  $('add-passo').onclick = function(){ passos.push({nome:'',seletor:'',texto:''}); renderPassos(); };
+  $('add-qa').onclick = function(){ qa.push({p:'',r:''}); renderQA(); };
+  $('f-nome').addEventListener('input', function(){
+    var s = $('f-saud'); s.value = s.value.replace(/Sou o [^.!,]+/, 'Sou o ' + (this.value||'Tito'));
+  });
+  $('b-tour').onclick = function(){ agente && agente.tour(); };
+  $('b-saud').onclick = function(){ if(!agente) return; agente.home(); agente.acenar(); agente.falar(config().saudacao); };
+  $('b-acenar').onclick = function(){ agente && agente.acenar(); };
+  $('b-pensar').onclick = function(){ if(!agente) return; agente.pensar(true); setTimeout(function(){agente.pensar(false)},1500); };
+  $('b-copiar').onclick = function(){
+    var ta = $('codigo');
+    var ok = function(){ $('copiado').textContent = 'Copiado!'; setTimeout(function(){$('copiado').textContent=''},2000); };
+    if (navigator.clipboard) navigator.clipboard.writeText(ta.value).then(ok, function(){ ta.select(); document.execCommand('copy'); ok(); });
+    else { ta.select(); document.execCommand('copy'); ok(); }
+  };
+
+  renderPassos(); renderQA(); recriar();
+})();
+</script>
+</body>
+</html>
