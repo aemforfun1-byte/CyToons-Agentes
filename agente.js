@@ -447,6 +447,86 @@
 
   Agente.prototype.responder = function (q) {
     var self = this, cfg = this.cfg;
+    if (cfg.ia && w.fetch && !this._semIA) return this.responderIA(q);
+    return this.responderLocal(q);
+  };
+
+  Agente.prototype.textoPagina = function () {
+    var base = this.cfg.container || d.body, t = '';
+    try { t = (base.innerText || '').replace(/\s+/g, ' '); } catch (e) {}
+    var b = this.bubble.innerText || '';
+    if (b) t = t.replace(b.replace(/\s+/g, ' '), '');
+    return t.slice(0, 4000);
+  };
+
+  Agente.prototype.responderIA = function (q) {
+    var self = this, cfg = this.cfg, b = this.bubble;
+    var ps = this.passosValidos();
+    this.calar();
+    b.innerHTML = '<b>' + (cfg.nome || 'Cydrak') + '</b><span class="cta-dots"><span></span><span></span><span></span></span>';
+    this.posBubble();
+    this.pensar(true);
+    this.hist = this.hist || [];
+    var corpo = {
+      pergunta: q, nome: cfg.nome, personalidade: cfg.personalidade,
+      passos: ps.map(function (s) { return { nome: s.p.nome, texto: s.p.texto }; }),
+      perguntas: cfg.perguntas || [], pagina: this.textoPagina(), historico: this.hist.slice(-6),
+      conhecimento: cfg.conhecimento || '', areas: this.opcoesArea()
+    };
+    var ctrl = w.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 15000);
+    w.fetch(cfg.ia, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        clearTimeout(to);
+        if (!j || !j.resposta) throw new Error('sem resposta');
+        self.hist.push({ role: 'user', content: q }, { role: 'assistant', content: j.resposta });
+        var alvo = (j.apontar != null && ps[j.apontar]) ? ps[j.apontar] : null;
+        var preenchido = j.formulario ? self.preencherForm(j.formulario) : null;
+        if (preenchido) alvo = { el: preenchido };
+        var bts = [['Outra dúvida', function () { self.abrirChat(); }], ['Fechar', function () { self.destacar(null); self.home(); self.fecharBalao(); }, 'sec']];
+        if (alvo) {
+          self.fecharBalao(); self.destacar(alvo.el); self.irPara(alvo.el);
+          setTimeout(function () { self.falar(j.resposta, bts); }, 900);
+        } else { self.destacar(null); self.home(); self.falar(j.resposta, bts); }
+      })
+      .catch(function () { clearTimeout(to); self.responderLocal(q); });
+  };
+
+  Agente.prototype.campoForm = function (k) {
+    var f = this.cfg.formulario; if (!f || !f[k]) return null;
+    try { return (this.cfg.container || d).querySelector(f[k]); } catch (e) { return null; }
+  };
+
+  Agente.prototype.opcoesArea = function () {
+    var el = this.campoForm('area');
+    if (!el || !el.options) return [];
+    return Array.prototype.map.call(el.options, function (o) { return o.text.trim(); }).filter(Boolean);
+  };
+
+  Agente.prototype.preencherForm = function (dados) {
+    var self = this, f = this.cfg.formulario, mexeu = false;
+    if (!f) return null;
+    function por(el, v) {
+      if (!el || v == null || String(v).trim() === '') return;
+      v = String(v).trim();
+      if (el.tagName === 'SELECT') {
+        var alvo = norm(v), op = Array.prototype.filter.call(el.options, function (o) { return norm(o.text) === alvo || norm(o.value) === alvo; })[0]
+          || Array.prototype.filter.call(el.options, function (o) { return norm(o.text).indexOf(alvo) >= 0 || alvo.indexOf(norm(o.text)) >= 0; })[0];
+        if (!op) return; el.value = op.value;
+      } else el.value = v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+      mexeu = true;
+    }
+    ['nome', 'contato', 'empresa', 'area', 'detalhe'].forEach(function (k) { por(self.campoForm(k), dados[k]); });
+    if (mexeu && f.tipo) por(self.campoForm('tipo'), f.tipoValor || 'Orçamento');
+    if (!mexeu) return null;
+    return self.campoForm('enviar') || self.campoForm('detalhe');
+  };
+
+  Agente.prototype.responderLocal = function (q) {
+    var self = this, cfg = this.cfg;
     var best = null, bs = 0;
     (cfg.perguntas || []).forEach(function (x) {
       var s = score(q, x.p + ' ' + x.p + ' ' + x.r);
