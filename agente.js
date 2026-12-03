@@ -169,7 +169,7 @@
     w.addEventListener('resize', this._onResize);
     w.addEventListener('scroll', this._onResize, true);
     setTimeout(function () { me.baforada && me.baforada(); }, 500);
-    setTimeout(function () { me.acenar(); var bts = [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]; me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), bts); if (cfg.saudacao2) { me._etapa = 1; me.continuar(cfg.saudacao2, bts, cfg.pausa || 3000); } }, cfg.sprites ? 1400 : 600);
+    setTimeout(function () { me.acenar(); var bts = [['Iniciar tour', function () { me.tour(); }], ['Perguntar', function () { me.abrirChat(); }, 'sec']]; if (cfg.roteiro && cfg.roteiro.length) { me.roteiro(0, bts); me.ouvirEnvio(); return; } me.falar(cfg.saudacao || ('Seu desejo é uma ordem! Sou o ' + (cfg.nome || 'Gênio') + '. Quer que eu te mostre esta página?'), bts); if (cfg.saudacao2) { me._etapa = 1; me.continuar(cfg.saudacao2, bts, cfg.pausa || 3000); } }, cfg.sprites ? 1400 : 600);
   };
 
 
@@ -258,6 +258,39 @@
       clearInterval(self._contT);
       self._contT2 = setTimeout(function () { if (self._etapa === 1) { self._etapa = 2; self.falar(texto, bts); } }, pausa);
     }, 300);
+  };
+
+  // Chama cb quando a fala atual terminar (texto digitado e voz encerrada).
+  Agente.prototype.aoTerminar = function (cb) {
+    var self = this; clearInterval(this._fimT);
+    this._fimT = setInterval(function () { if (self._speaking || self._digitando) return; clearInterval(self._fimT); cb(); }, 250);
+  };
+
+  // Roteiro de abertura: cada fala espera a pausa; se o visitante interagir com o mascote, o roteiro para.
+  Agente.prototype.roteiro = function (i, bts) {
+    var self = this, r = this.cfg.roteiro[i]; if (!r) return;
+    this._roteiroAtivo = true; this._roteiroId = (this._roteiroId || 0) + 1; var id = this._roteiroId;
+    this._falandoRoteiro = true; this.falar(r.texto, bts); this._falandoRoteiro = false;
+    this.aoTerminar(function () {
+      if (!self._roteiroAtivo || self._roteiroId !== id) return;
+      self._contT2 = setTimeout(function () {
+        if (!self._roteiroAtivo || self._roteiroId !== id) return;
+        if (r.acao === 'tour') { self._roteiroAtivo = false; self.tour(); return; }
+        self.roteiro(i + 1, bts);
+      }, r.pausa || 0);
+    });
+  };
+
+  // Quando o formulario de orcamento e enviado: fala de retorno e despedida.
+  Agente.prototype.ouvirEnvio = function () {
+    var self = this, cfg = this.cfg, el = this.campoForm && this.campoForm('enviar');
+    var form = el && el.closest ? el.closest('form') : null; if (!form || !cfg.retorno) return;
+    form.addEventListener('submit', function () {
+      setTimeout(function () {
+        self.falar(cfg.retorno, []);
+        if (cfg.despedida) self.aoTerminar(function () { setTimeout(function () { var dp = cfg.despedida; if (dp.push) dp = dp[Math.floor(Math.random() * dp.length)]; self.falar(dp, [['Fechar', function () { self.fecharBalao(); }, 'sec']]); }, 1200); });
+      }, 300);
+    });
   };
 
   // Repete so a voz de uma fala que o navegador bloqueou antes do primeiro toque.
@@ -434,7 +467,7 @@
 
   Agente.prototype.falar = function (texto, botoes, extraHTML) {
     var self = this, cfg = this.cfg, b = this.bubble;
-    if (texto !== cfg.saudacao && texto !== cfg.saudacao2) { this._etapa = 0; clearInterval(this._contT); clearTimeout(this._contT2); }
+    if (!this._falandoRoteiro && texto !== cfg.saudacao && texto !== cfg.saudacao2) { this._etapa = 0; this._roteiroAtivo = false; clearInterval(this._contT); clearTimeout(this._contT2); }
     this.calar();
     this.pensar(false);
     b.innerHTML = '<b>' + (cfg.nome || 'Gênio') + '</b><span class="cta-txt"></span>';
@@ -531,7 +564,7 @@
     idx = idx || 0;
     if (idx >= ps.length) {
       this.destacar(null); this.home(); this.acenar();
-      this.falar('Pronto! Se precisar, é só tocar em mim.' + (TOM[this.cfg.personalidade] || TOM.amigavel).fim, [['Fechar', function () { self.fecharBalao(); }, 'sec']]);
+      this.falar(this.cfg.fimTour || ('Pronto! Se precisar, é só tocar em mim.' + (TOM[this.cfg.personalidade] || TOM.amigavel).fim), [['Fechar', function () { self.fecharBalao(); }, 'sec']]);
       return;
     }
     var s = ps[idx];
