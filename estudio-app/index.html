@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1b2e">
+<title>CyToons Estúdio de Estilos</title>
+<style>
+:root{--bg:#1d1b2e;--card:#2a2740;--txt:#f4f1ea;--sub:#b9b3cf;--acc:#ffb547;--ok:#5fd39a}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
+header{padding:18px 16px 8px}h1{margin:0;font-size:22px}header p{margin:4px 0 0;color:var(--sub);font-size:14px}
+nav{display:flex;gap:6px;padding:8px 12px;position:sticky;top:0;background:var(--bg);z-index:5}
+nav button{flex:1;padding:10px;border:0;border-radius:12px;background:var(--card);color:var(--txt);font-weight:600}
+nav button.on{background:var(--acc);color:#1d1b2e}
+section{display:none;padding:8px 12px 90px}section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.est{background:var(--card);border-radius:14px;overflow:hidden;border:2px solid transparent;cursor:pointer}
+.est.sel{border-color:var(--acc)}
+.est .ph{aspect-ratio:1;background:#3a3654 center/cover;display:flex;align-items:center;justify-content:center;font-size:40px}
+.est b{display:block;padding:8px 8px 2px;font-size:14px}.est small{display:block;padding:0 8px 8px;color:var(--sub);font-size:12px}
+.tag{display:inline-block;font-size:10px;padding:2px 6px;border-radius:8px;background:#3a3654;margin-left:4px;vertical-align:middle}
+.tag.ok{background:var(--ok);color:#10261b}
+label{display:block;margin:14px 0 6px;font-size:14px;color:var(--sub)}
+input,textarea,select{width:100%;padding:12px;border-radius:12px;border:0;background:var(--card);color:var(--txt);font-size:15px}
+textarea{min-height:70px;resize:vertical}
+.btn{width:100%;margin-top:16px;padding:14px;border:0;border-radius:14px;background:var(--acc);color:#1d1b2e;font-size:16px;font-weight:700}
+.out{background:var(--card);border-radius:14px;padding:12px;margin-top:14px}
+.out h3{margin:0 0 6px;font-size:14px;color:var(--acc)}
+.out pre{white-space:pre-wrap;word-break:break-word;margin:0;font-size:13px;line-height:1.4}
+.out button{margin-top:8px;padding:8px 12px;border:0;border-radius:10px;background:#3a3654;color:var(--txt)}
+.proj{background:var(--card);border-radius:14px;padding:12px;margin-bottom:10px}
+.proj b{display:block}.proj small{color:var(--sub)}
+.proj .row{display:flex;gap:6px;margin-top:8px}.proj .row button{flex:1;padding:8px;border:0;border-radius:10px;background:#3a3654;color:var(--txt)}
+.dica{color:var(--sub);font-size:13px;line-height:1.5}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok);color:#10261b;padding:10px 16px;border-radius:20px;font-weight:600;display:none}
+</style>
+</head>
+<body>
+<header><h1>🎨 CyToons Estúdio de Estilos</h1><p>Escolha o estilo, descreva a cena e leve os prompts pro Colab.</p></header>
+<nav><button data-t="estilos" class="on">Estilos</button><button data-t="criar">Criar</button><button data-t="projetos">Projetos</button></nav>
+
+<section id="estilos" class="on"><div class="grid" id="grid"></div>
+<p class="dica">✅ = estilo já testado. Os outros são próximos testes da biblioteca.</p></section>
+
+<section id="criar">
+<div id="estSel" class="dica">Escolha um estilo na aba Estilos.</div>
+<label>Personagem</label><input id="pers" placeholder="ex: tatu-bola gordinho de bochechas rosadas">
+<label>O que ele faz (movimento)</label><textarea id="acao" placeholder="ex: acena, dá risada e sai rolando"></textarea>
+<label>Cenário</label><input id="cena" placeholder="ex: campo com flores ao entardecer">
+<label>Formato</label><select id="fmt"><option value="h">Horizontal 16:9 (YouTube)</option><option value="v">Vertical 9:16 (Reels)</option></select>
+<button class="btn" id="gerar">Gerar prompts</button>
+<div id="res"></div>
+</section>
+
+<section id="projetos"><div id="lista"></div>
+<p class="dica">Os projetos ficam salvos neste celular.<br><br>
+<b>Como usar no Colab (Estúdio IA v2):</b><br>1. Gere a imagem com o prompt de imagem (Gemini ou outro gerador).<br>2. No Colab, rode a célula 1 com GPU L4.<br>3. Na célula 2, envie a imagem e cole o prompt de movimento.</p></section>
+
+<div id="toast">Copiado!</div>
+<script>
+const ESTILOS=[
+{id:'aquarela',nome:'2D Aquarela',desc:'papel aquarelado, tipo Pé de Sonho',ok:true,img:'estilos/aquarela.jpg',
+ img_p:'Children\'s picture book 2D illustration of {P}, {C}. Soft watercolor texture on cold-press paper, flat gentle pastel colors, thin delicate outline, simple rounded shapes, cut-out paper character feel, warm and cozy, no text.',
+ mov_p:'{P} {A}. Gentle 2D watercolor animation, soft paper texture stays still, smooth simple movement like cut-out animation, {C}, static camera.'},
+{id:'lapis',nome:'Rascunho a Lápis',desc:'desenho à mão ganhando vida',ok:true,img:'estilos/lapis.jpg',
+ img_p:'Loose graphite pencil sketch of {P}, {C}, on off-white sketchbook paper, visible construction lines, hatching shading, hand-drawn, a few soft color pencil accents, no text.',
+ mov_p:'The pencil-sketched {P} comes alive and {A}. Sketchy graphite lines wiggle and redraw themselves each frame, hand-drawn boiling line animation on paper, {C}, static camera.'},
+{id:'recorte',nome:'Recorte de Papel',desc:'peças de papel tipo stop-motion',emoji:'✂️',
+ img_p:'Layered paper cut-out craft scene of {P}, {C}, made of colored cardstock pieces with visible paper edges and soft drop shadows, handmade diorama look, no text.',
+ mov_p:'Paper cut-out {P} {A}, stop-motion style with jointed paper limbs, slight frame-by-frame jitter, layered paper background with depth, {C}, static camera.'},
+{id:'giz',nome:'Giz de Cera',desc:'desenho de criança, bem colorido',emoji:'🖍️',
+ img_p:'Child\'s crayon drawing of {P}, {C}, waxy crayon strokes on white paper, bright colors, naive cute style, uneven lines, no text.',
+ mov_p:'Crayon-drawn {P} {A}, waxy strokes flicker slightly every frame like hand-drawn animation, bright playful colors, {C}, static camera.'},
+{id:'massinha',nome:'3D Massinha',desc:'claymation tipo stop-motion',emoji:'🟠',
+ img_p:'Claymation 3D character of {P}, {C}, made of plasticine with visible fingerprints and soft texture, handmade miniature set, warm studio lighting, no text.',
+ mov_p:'Clay {P} {A}, claymation stop-motion movement with subtle squash and stretch, plasticine texture, miniature set, {C}, static camera.'},
+{id:'pixar',nome:'3D Cartoon',desc:'estilo filme de animação 3D',emoji:'🎬',
+ img_p:'3D animated movie still of {P}, {C}, Pixar-like cartoon style, big expressive eyes, soft global illumination, vibrant colors, high detail, no text.',
+ mov_p:'3D cartoon {P} {A}, smooth expressive character animation, cinematic lighting, {C}, slow gentle camera push in.'}
+];
+let sel=null;const $=s=>document.querySelector(s);
+function toast(t){const e=$('#toast');e.textContent=t||'Copiado!';e.style.display='block';setTimeout(()=>e.style.display='none',1400)}
+function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==t));if(t=='projetos')lista()}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+function grid(){$('#grid').innerHTML=ESTILOS.map(e=>`<div class="est ${sel&&sel.id==e.id?'sel':''}" data-id="${e.id}"><div class="ph" style="${e.img?`background-image:url(${e.img})`:''}">${e.img?'':e.emoji}</div><b>${e.nome}${e.ok?'<span class="tag ok">✅</span>':'<span class="tag">novo</span>'}</b><small>${e.desc}</small></div>`).join('');
+document.querySelectorAll('.est').forEach(d=>d.onclick=()=>{sel=ESTILOS.find(e=>e.id==d.dataset.id);grid();$('#estSel').innerHTML=`Estilo: <b>${sel.nome}</b>`;tab('criar')})}
+function fill(t,p,a,c,f){return t.replace(/{P}/g,p).replace(/{A}/g,a).replace(/{C}/g,c)+(f=='v'?' Vertical 9:16 composition.':' Horizontal 16:9 composition.')}
+function bloco(tit,txt){return `<div class="out"><h3>${tit}</h3><pre>${txt.replace(/</g,'&lt;')}</pre><button onclick="cp(this)">Copiar</button></div>`}
+window.cp=b=>{navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>toast())};
+$('#gerar').onclick=()=>{
+ if(!sel){toast('Escolha um estilo');tab('estilos');return}
+ const p=$('#pers').value.trim()||'a cute character',a=$('#acao').value.trim()||'waves happily',c=$('#cena').value.trim()||'simple soft background',f=$('#fmt').value;
+ const ip=fill(sel.img_p,p,a,c,f),mp=fill(sel.mov_p,p,a,c,f);
+ $('#res').innerHTML=bloco('1. Prompt de imagem',ip)+bloco('2. Prompt de movimento (Colab)',mp)+'<p class="dica">Pode escrever em português: o Colab traduz o movimento. Para a imagem, o Gemini entende português.</p>';
+ const pr=JSON.parse(localStorage.getItem('cyt_proj')||'[]');pr.unshift({est:sel.nome,p,a,c,ip,mp,d:new Date().toISOString().slice(0,16).replace('T',' ')});localStorage.setItem('cyt_proj',JSON.stringify(pr.slice(0,50)));
+};
+function lista(){const pr=JSON.parse(localStorage.getItem('cyt_proj')||'[]');
+$('#lista').innerHTML=pr.length?pr.map((x,i)=>`<div class="proj"><b>${x.est}: ${x.p}</b><small>${x.d} · ${x.a}</small><div class="row"><button onclick="cpI(${i},'ip')">Copiar imagem</button><button onclick="cpI(${i},'mp')">Copiar movimento</button><button onclick="del(${i})">🗑</button></div></div>`).join(''):'<p class="dica">Nenhum projeto ainda.</p>'}
+window.cpI=(i,k)=>{const pr=JSON.parse(localStorage.getItem('cyt_proj'));navigator.clipboard.writeText(pr[i][k]).then(()=>toast())};
+window.del=i=>{const pr=JSON.parse(localStorage.getItem('cyt_proj'));pr.splice(i,1);localStorage.setItem('cyt_proj',JSON.stringify(pr));lista()};
+grid();
+</script>
+</body>
+</html>
