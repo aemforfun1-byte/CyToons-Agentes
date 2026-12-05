@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d1b2e">
-<title>CyToons Estúdio de Estilos</title>
+<title>CyToons Estúdio de Estilos v0.3</title>
 <style>
 :root{--bg:#1d1b2e;--card:#2a2740;--txt:#f4f1ea;--sub:#b9b3cf;--acc:#ffb547;--ok:#5fd39a}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
@@ -32,11 +32,23 @@ textarea{min-height:70px;resize:vertical}
 .proj b{display:block}.proj small{color:var(--sub)}
 .proj .row{display:flex;gap:6px;margin-top:8px}.proj .row button{flex:1;padding:8px;border:0;border-radius:10px;background:#3a3654;color:var(--txt)}
 .dica{color:var(--sub);font-size:13px;line-height:1.5}
+h2{font-size:17px;margin:26px 0 4px;padding-top:14px;border-top:1px solid #3a3654}
+.cena{background:var(--card);border-radius:14px;padding:12px;margin-top:10px}
+.cena.pronto{border-left:4px solid var(--ok)}.cena.erro{border-left:4px solid #ff6b6b}
+.cena b{font-size:15px}.cena small{color:var(--sub)}
+.cena .row,.row2{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.cena .row button,.row2 button,.mini{flex:1;padding:10px;border:0;border-radius:10px;background:#3a3654;color:var(--txt);font-weight:600}
+.cena .row button.pri{background:var(--acc);color:#1d1b2e}
+.cena video,.cena img,.out img{width:100%;border-radius:10px;margin-top:8px}
+.aviso{color:var(--acc);font-size:13px;margin-top:6px}
+.barra{height:8px;background:#3a3654;border-radius:6px;overflow:hidden;margin-top:6px}.barra i{display:block;height:100%;background:var(--acc)}
+details{margin-top:18px}summary{color:var(--sub);font-size:14px;cursor:pointer}
+input[type=range]{padding:0}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ok);color:#10261b;padding:10px 16px;border-radius:20px;font-weight:600;display:none}
 </style>
 </head>
 <body>
-<header><h1>🎨 CyToons Estúdio de Estilos</h1><p>Escolha o estilo, descreva a cena e leve os prompts pro Colab.</p></header>
+<header><h1>🎨 CyToons Estúdio de Estilos <small style="font-size:12px;color:var(--sub)">v0.3</small></h1><p>Escolha o estilo, descreva a cena e leve os prompts pro Colab.</p></header>
 <nav><button data-t="estilos" class="on">Estilos</button><button data-t="criar">Criar</button><button data-t="colab">Colab</button><button data-t="projetos">Projetos</button></nav>
 
 <section id="estilos" class="on"><div class="grid" id="grid"></div>
@@ -57,6 +69,15 @@ textarea{min-height:70px;resize:vertical}
 <label>Endereço do Colab</label><input id="curl" placeholder="https://....trycloudflare.com">
 <label>Código</label><input id="ccod" inputmode="numeric" placeholder="6 números">
 <button class="btn" id="ligar">Ligar</button>
+<h2>🖼 Criar imagem</h2>
+<label>O que tem na imagem</label><textarea id="iprompt" placeholder="ex: um tatu de chapéu de palha numa roça ao pôr do sol"></textarea>
+<label>Estilo</label><select id="iest"></select>
+<label>Formato</label><select id="ifmt"><option>Horizontal 16:9</option><option>Vertical 9:16 (Reels)</option><option>Quadrado 1:1</option></select>
+<button class="btn" id="iger">🖼 Criar imagem</button>
+<div id="ires"></div>
+
+<h2>🎬 Vídeo curto</h2>
+<div id="cbase" class="dica"></div>
 <label>Imagem do personagem</label><input type="file" id="cimg" accept="image/*">
 <label><input type="checkbox" id="ccont" style="width:auto"> Continuar do último quadro (emendar cena)</label>
 <label>Movimento</label><textarea id="cmov" placeholder="o que o personagem faz"></textarea>
@@ -64,10 +85,30 @@ textarea{min-height:70px;resize:vertical}
 <label>Formato</label><select id="cfmt"><option>Horizontal 16:9</option><option>Vertical 9:16 (Reels)</option><option>Quadrado 1:1</option></select>
 <button class="btn" id="cger">🎬 Gerar vídeo</button>
 <div id="cres"></div>
+
+<h2>🎞 Vídeo longo (até 60 s)</h2>
+<p class="dica">Monte as cenas, gere uma por vez e depois junte tudo. Cada 5 s de clipe leva uns 4 min na L4 (1 min ≈ 45 a 50 min). Imagem parada é rápida.</p>
+<label>Formato do vídeo</label><select id="lfmt"><option>Horizontal 16:9</option><option>Vertical 9:16 (Reels)</option><option>Quadrado 1:1</option></select>
+<div id="ltot" class="dica"></div>
+<div id="lcenas"></div>
+<div class="row2"><button id="laddc">+ Clipe</button><button id="laddi">+ Imagem parada</button></div>
+<button class="btn" id="lgerar">▶ Gerar as cenas que faltam</button>
+<button class="btn" id="ljuntar">🎞 Juntar tudo</button>
+<div id="lres"></div>
+<details><summary>Modo automático (o Colab faz tudo sozinho)</summary>
+<p class="dica">Usa a imagem criada ou a que você escolher abaixo. Uma cena por linha; se faltar, repete. Clipes de 5 s emendados.</p>
+<label>Imagem</label><input type="file" id="fimg" accept="image/*">
+<label>Cenas (uma por linha)</label><textarea id="fcenas" placeholder="o tatu acena e sorri&#10;o tatu anda pela roça"></textarea>
+<label>Duração: <b id="fdurv">20</b> s</label><input type="range" id="fdur" min="5" max="60" step="5" value="20">
+<button class="btn" id="fger">🎞 Gerar vídeo automático</button>
+<div id="fres"></div>
+</details>
+<button class="mini" id="llimpar" style="margin-top:22px;width:100%">🗑 Limpar a lista de cenas</button>
+<p class="dica">A lista fica salva neste celular, mas as cenas ficam no Colab: se o Colab desligar, gere de novo.</p>
 </section>
 <section id="projetos"><div id="lista"></div>
 <p class="dica">Os projetos ficam salvos neste celular.<br><br>
-<b>Como usar:</b><br>1. Gere a imagem com o prompt de imagem (Gemini ou outro) e salve no celular.<br>2. No Colab (GPU L4), rode a célula 1 e a célula 4.<br>3. Na aba Colab, ligue, escolha a imagem e gere. Vídeo e último quadro vão pra pasta Download.</p></section>
+<b>Como usar:</b><br>1. Gere a imagem com o prompt de imagem (Gemini ou outro) e salve no celular.<br>2. No Colab (GPU L4), rode a célula 1 e a célula 4.<br>3. Na aba Colab, ligue, crie ou escolha a imagem e gere. Para vídeo longo, monte as cenas e toque Juntar tudo. Os arquivos vão pra pasta Download.</p></section>
 
 <div id="toast">Copiado!</div>
 <script>
@@ -96,7 +137,7 @@ function toast(t){const e=$('#toast');e.textContent=t||'Copiado!';e.style.displa
 function tab(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id==t));if(t=='projetos')lista()}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 function grid(){$('#grid').innerHTML=ESTILOS.map(e=>`<div class="est ${sel&&sel.id==e.id?'sel':''}" data-id="${e.id}"><div class="ph" style="${e.img?`background-image:url(${e.img})`:''}">${e.img?'':e.emoji}</div><b>${e.nome}${e.ok?'<span class="tag ok">✅</span>':'<span class="tag">novo</span>'}</b><small>${e.desc}</small></div>`).join('');
-document.querySelectorAll('.est').forEach(d=>d.onclick=()=>{sel=ESTILOS.find(e=>e.id==d.dataset.id);grid();$('#estSel').innerHTML=`Estilo: <b>${sel.nome}</b>`;tab('criar')})}
+document.querySelectorAll('.est').forEach(d=>d.onclick=()=>{sel=ESTILOS.find(e=>e.id==d.dataset.id);grid();$('#estSel').innerHTML=`Estilo: <b>${sel.nome}</b>`;if($('#iest'))$('#iest').value=sel.img_p;tab('criar')})}
 function fill(t,p,a,c,f){return t.replace(/{P}/g,p).replace(/{A}/g,a).replace(/{C}/g,c)+(f=='v'?' Vertical 9:16 composition.':' Horizontal 16:9 composition.')}
 function bloco(tit,txt){return `<div class="out"><h3>${tit}</h3><pre>${txt.replace(/</g,'&lt;')}</pre><button onclick="cp(this)">Copiar</button></div>`}
 window.cp=b=>{navigator.clipboard.writeText(b.previousElementSibling.textContent).then(()=>toast())};
@@ -124,7 +165,7 @@ window.baixar=baixar;
 $('#cger').onclick=async()=>{
  if(!C.url&&!(await ligar()))return;const mov=$('#cmov').value.trim();if(!mov){toast('Escreva o movimento');return}
  const fd=new FormData();fd.append('acao',mov);fd.append('duracao',$('#cdur').value);fd.append('formato',$('#cfmt').value);fd.append('continuar',$('#ccont').checked);
- const f=$('#cimg').files[0];if(f)fd.append('imagem',f);else if(!$('#ccont').checked){toast('Escolha a imagem');return}
+ const f=$('#cimg').files[0];if(f)fd.append('imagem',f);else if(C.imgId&&!$('#ccont').checked)fd.append('base_id',C.imgId);else if(!$('#ccont').checked){toast('Escolha a imagem');return}
  $('#cres').innerHTML='<div class="out"><h3>Enviando...</h3></div>';
  try{const r=await fetch(C.url+'/gerar',{method:'POST',headers:H(),body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.status);acompanhar(j.id)}
  catch(e){$('#cres').innerHTML='<div class="out"><h3>Erro</h3><pre>'+e.message+'</pre></div>'}};
@@ -135,6 +176,141 @@ async function acompanhar(id){
    const g=JSON.parse(localStorage.getItem('cyt_vid')||'[]');g.unshift({id,mov:$('#cmov').value.slice(0,80),d:new Date().toISOString().slice(0,16).replace('T',' ')});localStorage.setItem('cyt_vid',JSON.stringify(g.slice(0,30)))}
   else if(j.estado=='erro'){clearInterval(t);$('#cres').innerHTML='<div class="out"><h3>Erro no Colab</h3><pre>'+j.erro+'</pre></div>'}
   else $('#cres').innerHTML=`<div class="out"><h3>⏳ ${j.estado}... ${Math.floor(j.segundos/60)} min ${j.segundos%60} s</h3><p class="dica">Pode deixar a tela; leva uns 5 a 15 min.</p></div>`}catch(e){}},5000)}
+// ---------- v0.3: imagem pelo texto + vídeo longo cena a cena ----------
+const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=(rota,id)=>C.url+'/'+rota+'/'+id+'?codigo='+encodeURIComponent(C.cod);
+const espera=ms=>new Promise(r=>setTimeout(r,ms));
+const DUR={'2':'Prévia (2 s)','3':'Padrão (3 s)','5':'Longo (5 s)'};
+const EST_COLAB=['Nenhum (só o meu texto)','Animação 3D (Pixar)','Desenho 2D','Realista / cinema','Stop-motion','Anime'];
+function preencherEstilos(){$('#iest').innerHTML=EST_COLAB.map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join('')+ESTILOS.map(e=>`<option value="${esc(e.img_p)}">CyToons: ${esc(e.nome)}</option>`).join('');
+ if(sel)$('#iest').value=sel.img_p}
+preencherEstilos();
+async function pronto(){if(C.url)return true;return await ligar()}
+async function postar(rota,fd){const r=await fetch(C.url+'/'+rota,{method:'POST',headers:H(),body:fd});let j={};try{j=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(j.detail||('erro '+r.status));return j}
+// espera um trabalho do Colab terminar; aoMudar recebe o status a cada 4 s
+async function esperar(id,aoMudar){for(;;){let j;try{j=await (await fetch(C.url+'/status/'+id,{headers:H()})).json()}catch(e){await espera(5000);continue}
+ if(aoMudar)aoMudar(j);if(j.estado=='pronto'||j.estado=='erro'||j.estado=='não existe')return j;await espera(4000)}}
+const tempo=s=>Math.floor(s/60)+' min '+(s%60)+' s';
+
+// ---- imagem pelo texto ----
+C.imgId=localStorage.getItem('cyt_imgid')||'';
+function mostrarBase(){$('#cbase').innerHTML=C.imgId?`🖼 Usando a imagem criada <button class="mini" style="flex:none;padding:4px 10px" onclick="semBase()">✕ tirar</button>`:''}
+window.semBase=()=>{C.imgId='';localStorage.removeItem('cyt_imgid');mostrarBase()};
+mostrarBase();
+$('#iger').onclick=async()=>{if(!(await pronto()))return;const t=$('#iprompt').value.trim();if(!t){toast('Escreva o que tem na imagem');return}
+ const fd=new FormData();fd.append('prompt',t);fd.append('estilo',$('#iest').value);fd.append('formato',$('#ifmt').value);fd.append('semente',0);
+ $('#ires').innerHTML='<div class="out"><h3>Enviando...</h3></div>';
+ try{const {id}=await postar('imagem',fd);
+  const j=await esperar(id,j=>{if(j.estado!='pronto')$('#ires').innerHTML=`<div class="out"><h3>⏳ ${esc(j.estado)}... ${tempo(j.segundos)}</h3><p class="dica">A 1ª imagem demora mais (carrega o modelo).</p></div>`});
+  if(j.estado!='pronto')throw new Error(j.erro||j.estado);
+  $('#ires').innerHTML=`<div class="out"><h3>✅ Imagem pronta</h3><img src="${U('imagem',id)}"><div class="row2"><button onclick="usarImg('${id}')">🎬 Usar esta imagem no vídeo</button><button onclick="cenaImg('${id}')">+ Pôr no vídeo longo</button></div><div class="row2"><button onclick="baixar('${U('imagem',id)}','cytoons_img_${id}.png')">⬇ Baixar</button><button onclick="$('#iger').click()">🔄 Outra</button></div></div>`}
+ catch(e){$('#ires').innerHTML='<div class="out"><h3>Erro</h3><pre>'+esc(e.message)+'</pre></div>'}};
+window.usarImg=id=>{C.imgId=id;localStorage.setItem('cyt_imgid',id);mostrarBase();toast('Imagem escolhida pro vídeo')};
+
+// ---- vídeo longo: lista de cenas ----
+let L=JSON.parse(localStorage.getItem('cyt_linha')||'null')||{fmt:'Horizontal 16:9',cenas:[]};
+$('#lfmt').value=L.fmt;
+const salvarL=()=>localStorage.setItem('cyt_linha',JSON.stringify(L));
+const segs=s=>s.tipo=='clipe'?Number(s.dur):Number(s.segundos);
+const total=()=>L.cenas.reduce((a,s)=>a+segs(s),0);
+const achar=k=>L.cenas.find(s=>s.k==k);
+const novaK=()=>Math.random().toString(36).slice(2,9);
+function addCena(c){if(total()+segs(c)>60){toast('Passa de 60 s');return false}L.cenas.push(c);salvarL();rL();return true}
+$('#laddc').onclick=()=>addCena({k:novaK(),tipo:'clipe',acao:'',dur:'5',inicio:L.cenas.length?'ant':'img',imgId:C.imgId||''});
+$('#laddi').onclick=()=>addCena({k:novaK(),tipo:'imagem',modo:'texto',prompt:'',segundos:3,zoom:true});
+window.cenaImg=id=>{if(addCena({k:novaK(),tipo:'imagem',modo:'pronta',segundos:3,zoom:true,id,estado:'pronto'})){toast('Cena adicionada');$('#lcenas').scrollIntoView()}};
+$('#lfmt').onchange=()=>{L.fmt=$('#lfmt').value;salvarL()};
+$('#llimpar').onclick=()=>{if(confirm('Apagar todas as cenas da lista?')){L.cenas=[];salvarL();rL();$('#lres').innerHTML=''}};
+
+function opt(v,t,a){return `<option value="${v}"${v==a?' selected':''}>${t}</option>`}
+function rL(){const t=total();
+ $('#ltot').innerHTML=`Total: <b>${t} s</b> de 60 · ${L.cenas.length} cena(s)<div class="barra"><i style="width:${Math.min(100,t/60*100)}%"></i></div>`;
+ $('#lcenas').innerHTML=L.cenas.map((s,i)=>{const k=s.k;let campos='',prev='';
+  if(s.tipo=='clipe'){
+   campos=`<label>O que acontece</label><textarea oninput="mudar('${k}','acao',this.value)" placeholder="ex: o tatu acena e sai andando">${esc(s.acao)}</textarea>
+   <label>Duração</label><select onchange="mudar('${k}','dur',this.value,1)">${opt('2','2 s',s.dur)}${opt('3','3 s',s.dur)}${opt('5','5 s',s.dur)}</select>
+   <label>Começa de</label><select onchange="mudar('${k}','inicio',this.value,1)">${opt('img','Uma imagem (criada ou enviada)',s.inicio)}${i?opt('ant','Continuar da cena anterior',s.inicio):''}</select>`+
+   (s.inicio=='img'||!i?`<div class="dica" style="margin-top:6px">${s.imgId?'🖼 Imagem escolhida ✓':'Escolha a imagem:'}</div><input type="file" accept="image/*" onchange="subir('${k}','imgId',this)">${C.imgId&&s.imgId!=C.imgId?`<button class="mini" style="margin-top:6px;width:100%" onclick="mudar('${k}','imgId','${C.imgId}',1)">Usar a imagem criada</button>`:''}`:'');
+   if(s.id)prev=`<video src="${U('video',s.id)}" controls playsinline loop></video>`;
+  }else{
+   if(s.modo!='pronta')campos=`<label>Imagem</label><select onchange="mudar('${k}','modo',this.value,1)">${opt('texto','Criar pelo texto',s.modo)}${opt('foto','Enviar foto',s.modo)}</select>`+
+    (s.modo=='texto'?`<label>O que tem na imagem</label><textarea oninput="mudar('${k}','prompt',this.value)" placeholder="usa o estilo e o formato escolhidos em Criar imagem">${esc(s.prompt)}</textarea>`:`<input type="file" accept="image/*" style="margin-top:8px" onchange="subir('${k}','id',this)">`);
+   campos+=`<label>Fica na tela: <b>${s.segundos} s</b></label><input type="range" min="1" max="10" value="${s.segundos}" onchange="mudar('${k}','segundos',Number(this.value),1)">
+   <label><input type="checkbox" style="width:auto" ${s.zoom?'checked':''} onchange="mudar('${k}','zoom',this.checked)"> Zoom lento</label>`;
+   if(s.id)prev=`<img src="${U('imagem',s.id)}">`;
+  }
+  const rodando=s.estado=='na fila'||s.estado=='gerando';
+  const st=rodando?`⏳ ${s.estado}... ${s.seg?tempo(s.seg):''}`:s.estado=='erro'?'❌ '+esc(s.erro||'erro'):s.id?'✅ pronta':'';
+  const podeGerar=!(s.tipo=='imagem'&&s.modo!='texto');
+  return `<div class="cena ${s.id&&!rodando?'pronto':''} ${s.estado=='erro'?'erro':''}"><b>${i+1}. ${s.tipo=='clipe'?'🎬 Clipe':'🖼 Imagem parada'}</b> <small>${segs(s)} s</small>
+  ${campos}${prev}<div class="dica" id="st_${k}" style="margin-top:6px">${st}</div>${s.aviso?`<div class="aviso">⚠ ${esc(s.aviso)}</div>`:''}
+  <div class="row">${podeGerar?`<button class="pri" ${rodando?'disabled':''} onclick="gerarCena('${k}')">${s.id?'🔄 Refazer':'▶ Gerar'}</button>`:''}<button onclick="mover('${k}',-1)">⬆</button><button onclick="mover('${k}',1)">⬇</button><button onclick="tirar('${k}')">🗑</button></div></div>`}).join('')||'<p class="dica">Nenhuma cena ainda. Toque em + Clipe ou + Imagem parada.</p>'}
+window.mudar=(k,f,v,re)=>{const s=achar(k);if(!s)return;const velho=s[f];s[f]=v;
+ if(total()>60){s[f]=velho;toast('Passa de 60 s');rL();return}
+ if(['acao','dur','inicio','imgId','prompt','modo'].includes(f)&&s.id)s.aviso='Mudou: toque em Refazer para valer.';
+ salvarL();if(re)rL()};
+window.mover=(k,d)=>{const i=L.cenas.findIndex(s=>s.k==k),j=i+d;if(j<0||j>=L.cenas.length)return;[L.cenas[i],L.cenas[j]]=[L.cenas[j],L.cenas[i]];
+ L.cenas.forEach((s,n)=>{if(!n&&s.tipo=='clipe'&&s.inicio=='ant')s.inicio='img'});
+ [L.cenas[i],L.cenas[j]].forEach(s=>{if(s.tipo=='clipe'&&s.inicio=='ant'&&s.id)s.aviso='A ordem mudou: refaça se quiser emendar certinho.'});salvarL();rL()};
+window.tirar=k=>{if(!confirm('Apagar esta cena?'))return;L.cenas=L.cenas.filter(s=>s.k!=k);salvarL();rL()};
+window.subir=async(k,campo,inp)=>{const f=inp.files[0];if(!f||!(await pronto()))return;const s=achar(k);
+ const fd=new FormData();fd.append('imagem',f);toast('Enviando imagem...');
+ try{const {id}=await postar('enviar_imagem',fd);s[campo]=id;if(campo=='id'){s.estado='pronto';s.erro=''}else if(s.id)s.aviso='Mudou: toque em Refazer para valer.';salvarL();rL();toast('Imagem enviada')}
+ catch(e){toast('Erro: '+e.message)}};
+
+const FILA_L=[];let rodandoL=false;
+window.gerarCena=k=>{if(!FILA_L.includes(k))FILA_L.push(k);const s=achar(k);if(s){s.estado='na fila';s.erro='';s.seg=0;salvarL();rL()}processar()};
+async function processar(){if(rodandoL)return;rodandoL=true;
+ try{if(!(await pronto())){FILA_L.length=0;L.cenas.forEach(s=>{if(s.estado=='na fila'&&!s.job)s.estado=''});rL();return}
+  while(FILA_L.length){const s=achar(FILA_L.shift());if(s)await rodarCena(s)}}
+ finally{rodandoL=false}}
+async function rodarCena(s){const i=L.cenas.indexOf(s);
+ try{let rota,fd=new FormData();
+  if(s.tipo=='clipe'){if(!s.acao.trim())throw new Error('Escreva o que acontece');
+   let base=s.imgId;if(s.inicio=='ant'&&i>0){const a=L.cenas[i-1];if(!a.id||a.estado=='erro')throw new Error('Gere a cena anterior primeiro');base=a.id}
+   if(!base)throw new Error('Escolha a imagem');
+   fd.append('acao',s.acao);fd.append('duracao',DUR[s.dur]);fd.append('formato',L.fmt);fd.append('semente',0);fd.append('base_id',base);rota='gerar';
+  }else{if(!(s.prompt||'').trim())throw new Error('Escreva o que tem na imagem');
+   fd.append('prompt',s.prompt);fd.append('estilo',$('#iest').value);fd.append('formato',L.fmt);fd.append('semente',0);rota='imagem'}
+  const {id}=await postar(rota,fd);s.job=id;salvarL();await acompanharCena(s)}
+ catch(e){s.estado='erro';s.erro=e.message;salvarL();rL()}}
+async function acompanharCena(s){const j=await esperar(s.job,j=>{s.estado=j.estado;s.seg=j.segundos;const d=document.getElementById('st_'+s.k);if(d&&j.estado!='pronto')d.textContent='⏳ '+j.estado+'... '+tempo(j.segundos||0)});
+ if(j.estado=='pronto'){const mudou=!!s.id;s.id=s.job;s.estado='pronto';s.aviso='';
+  const i=L.cenas.indexOf(s),p=L.cenas[i+1];if(mudou&&p&&p.tipo=='clipe'&&p.inicio=='ant'&&p.id)p.aviso='A cena de cima mudou: refaça esta para emendar certinho.'}
+ else{s.estado='erro';s.erro=j.estado=='não existe'?'O Colab reiniciou: gere de novo':(j.erro||'erro')}
+ delete s.job;salvarL();rL()}
+$('#lgerar').onclick=async()=>{const falta=L.cenas.filter(s=>!s.id&&s.estado!='na fila'&&s.estado!='gerando'&&!(s.tipo=='imagem'&&s.modo!='texto'));
+ if(!falta.length){toast(L.cenas.length?'Todas já estão prontas':'Adicione cenas');return}falta.forEach(s=>gerarCena(s.k))};
+$('#ljuntar').onclick=async()=>{if(!L.cenas.length){toast('Adicione cenas');return}
+ const falta=L.cenas.findIndex(s=>!s.id);if(falta>=0){toast('A cena '+(falta+1)+' ainda não está pronta');return}
+ if(!(await pronto()))return;
+ const itens=L.cenas.map(s=>s.tipo=='clipe'?{id:s.id,tipo:'video'}:{id:s.id,tipo:'imagem',segundos:Number(s.segundos),zoom:!!s.zoom});
+ const fd=new FormData();fd.append('itens',JSON.stringify(itens));fd.append('formato',L.fmt);
+ $('#lres').innerHTML='<div class="out"><h3>Juntando...</h3></div>';
+ try{const {id}=await postar('juntar',fd);
+  const j=await esperar(id,j=>{if(j.estado!='pronto')$('#lres').innerHTML=`<div class="out"><h3>⏳ Juntando ${esc(j.progresso||'')}...</h3></div>`});
+  if(j.estado!='pronto')throw new Error(j.erro||j.estado);
+  $('#lres').innerHTML=`<div class="out"><h3>✅ Vídeo pronto (${total()} s)</h3><video src="${U('video',id)}" controls playsinline style="width:100%;border-radius:10px"></video><button onclick="baixar('${U('video',id)}','cytoons_filme_${id}.mp4')">⬇ Baixar vídeo</button></div>`}
+ catch(e){$('#lres').innerHTML='<div class="out"><h3>Erro</h3><pre>'+esc(e.message)+'</pre></div>'}};
+
+// ---- modo automático (/filme) ----
+$('#fdur').oninput=()=>{$('#fdurv').textContent=$('#fdur').value};
+$('#fger').onclick=async()=>{if(!(await pronto()))return;const c=$('#fcenas').value.trim();if(!c){toast('Escreva as cenas');return}
+ const fd=new FormData();fd.append('cenas',c);fd.append('duracao_total',$('#fdur').value);fd.append('formato',L.fmt);fd.append('semente',0);
+ const f=$('#fimg').files[0];if(f)fd.append('imagem',f);else if(C.imgId)fd.append('imagem_id',C.imgId);else{toast('Escolha a imagem');return}
+ $('#fres').innerHTML='<div class="out"><h3>Enviando...</h3></div>';
+ try{const {id}=await postar('filme',fd);
+  const j=await esperar(id,j=>{if(j.estado!='pronto')$('#fres').innerHTML=`<div class="out"><h3>⏳ ${esc(j.estado)} · clipe ${esc(j.progresso||'')} · ${tempo(j.segundos)}</h3><p class="dica">Pode deixar a tela aberta. Uns 4 min por clipe.</p></div>`});
+  if(j.estado!='pronto')throw new Error(j.erro||j.estado);
+  $('#fres').innerHTML=`<div class="out"><h3>✅ Pronto em ${Math.round(j.segundos/60)} min</h3><video src="${U('video',id)}" controls playsinline style="width:100%;border-radius:10px"></video><button onclick="baixar('${U('video',id)}','cytoons_filme_${id}.mp4')">⬇ Baixar vídeo</button></div>`}
+ catch(e){$('#fres').innerHTML='<div class="out"><h3>Erro</h3><pre>'+esc(e.message)+'</pre></div>'}};
+
+rL();
+// retoma cenas que estavam sendo geradas quando o app fechou
+if(C.url)L.cenas.filter(s=>s.job).forEach(s=>acompanharCena(s));
+L.cenas.forEach(s=>{if(!s.job&&(s.estado=='na fila'||s.estado=='gerando'))s.estado=''});rL();
+
 grid();
 </script>
 </body>
