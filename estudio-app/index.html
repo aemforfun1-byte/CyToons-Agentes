@@ -37,7 +37,7 @@ textarea{min-height:70px;resize:vertical}
 </head>
 <body>
 <header><h1>🎨 CyToons Estúdio de Estilos</h1><p>Escolha o estilo, descreva a cena e leve os prompts pro Colab.</p></header>
-<nav><button data-t="estilos" class="on">Estilos</button><button data-t="criar">Criar</button><button data-t="projetos">Projetos</button></nav>
+<nav><button data-t="estilos" class="on">Estilos</button><button data-t="criar">Criar</button><button data-t="colab">Colab</button><button data-t="projetos">Projetos</button></nav>
 
 <section id="estilos" class="on"><div class="grid" id="grid"></div>
 <p class="dica">✅ = estilo já testado. Os outros são próximos testes da biblioteca.</p></section>
@@ -52,9 +52,22 @@ textarea{min-height:70px;resize:vertical}
 <div id="res"></div>
 </section>
 
+<section id="colab">
+<div id="cst" class="dica">🔴 Não ligado. No Colab rode a célula 1 e depois a célula 4, e cole aqui o endereço e o código.</div>
+<label>Endereço do Colab</label><input id="curl" placeholder="https://....trycloudflare.com">
+<label>Código</label><input id="ccod" inputmode="numeric" placeholder="6 números">
+<button class="btn" id="ligar">Ligar</button>
+<label>Imagem do personagem</label><input type="file" id="cimg" accept="image/*">
+<label><input type="checkbox" id="ccont" style="width:auto"> Continuar do último quadro (emendar cena)</label>
+<label>Movimento</label><textarea id="cmov" placeholder="o que o personagem faz"></textarea>
+<label>Duração</label><select id="cdur"><option>Prévia (2 s)</option><option selected>Padrão (3 s)</option><option>Longo (5 s)</option></select>
+<label>Formato</label><select id="cfmt"><option>Horizontal 16:9</option><option>Vertical 9:16 (Reels)</option><option>Quadrado 1:1</option></select>
+<button class="btn" id="cger">🎬 Gerar vídeo</button>
+<div id="cres"></div>
+</section>
 <section id="projetos"><div id="lista"></div>
 <p class="dica">Os projetos ficam salvos neste celular.<br><br>
-<b>Como usar no Colab (Estúdio IA v2):</b><br>1. Gere a imagem com o prompt de imagem (Gemini ou outro gerador).<br>2. No Colab, rode a célula 1 com GPU L4.<br>3. Na célula 2, envie a imagem e cole o prompt de movimento.</p></section>
+<b>Como usar:</b><br>1. Gere a imagem com o prompt de imagem (Gemini ou outro) e salve no celular.<br>2. No Colab (GPU L4), rode a célula 1 e a célula 4.<br>3. Na aba Colab, ligue, escolha a imagem e gere. Vídeo e último quadro vão pra pasta Download.</p></section>
 
 <div id="toast">Copiado!</div>
 <script>
@@ -91,13 +104,37 @@ $('#gerar').onclick=()=>{
  if(!sel){toast('Escolha um estilo');tab('estilos');return}
  const p=$('#pers').value.trim()||'a cute character',a=$('#acao').value.trim()||'waves happily',c=$('#cena').value.trim()||'simple soft background',f=$('#fmt').value;
  const ip=fill(sel.img_p,p,a,c,f),mp=fill(sel.mov_p,p,a,c,f);
- $('#res').innerHTML=bloco('1. Prompt de imagem',ip)+bloco('2. Prompt de movimento (Colab)',mp)+'<p class="dica">Pode escrever em português: o Colab traduz o movimento. Para a imagem, o Gemini entende português.</p>';
+ $('#res').innerHTML=bloco('1. Prompt de imagem',ip)+bloco('2. Prompt de movimento (Colab)',mp)+'<button class="btn" onclick="proColab()">Mandar pro Colab</button><p class="dica">Pode escrever em português: o Colab traduz o movimento. Para a imagem, o Gemini entende português.</p>';
  const pr=JSON.parse(localStorage.getItem('cyt_proj')||'[]');pr.unshift({est:sel.nome,p,a,c,ip,mp,d:new Date().toISOString().slice(0,16).replace('T',' ')});localStorage.setItem('cyt_proj',JSON.stringify(pr.slice(0,50)));
 };
 function lista(){const pr=JSON.parse(localStorage.getItem('cyt_proj')||'[]');
 $('#lista').innerHTML=pr.length?pr.map((x,i)=>`<div class="proj"><b>${x.est}: ${x.p}</b><small>${x.d} · ${x.a}</small><div class="row"><button onclick="cpI(${i},'ip')">Copiar imagem</button><button onclick="cpI(${i},'mp')">Copiar movimento</button><button onclick="del(${i})">🗑</button></div></div>`).join(''):'<p class="dica">Nenhum projeto ainda.</p>'}
 window.cpI=(i,k)=>{const pr=JSON.parse(localStorage.getItem('cyt_proj'));navigator.clipboard.writeText(pr[i][k]).then(()=>toast())};
 window.del=i=>{const pr=JSON.parse(localStorage.getItem('cyt_proj'));pr.splice(i,1);localStorage.setItem('cyt_proj',JSON.stringify(pr));lista()};
+
+window.proColab=()=>{const pr=JSON.parse(localStorage.getItem('cyt_proj')||'[]');if(pr[0])$('#cmov').value=pr[0].mp;$('#cfmt').selectedIndex=$('#fmt').value=='v'?1:0;tab('colab')};
+const C={url:localStorage.getItem('cyt_url')||'',cod:localStorage.getItem('cyt_cod')||''};$('#curl').value=C.url;$('#ccod').value=C.cod;
+function H(){return{'x-codigo':C.cod}}
+async function ligar(){C.url=$('#curl').value.trim().replace(/\/$/,'');C.cod=$('#ccod').value.trim();localStorage.setItem('cyt_url',C.url);localStorage.setItem('cyt_cod',C.cod);
+ try{const r=await fetch(C.url+'/ping',{headers:H()});if(!r.ok)throw new Error(r.status==401?'código errado':'erro '+r.status);const j=await r.json();$('#cst').innerHTML='🟢 Ligado ao Colab ('+j.gpu+')';return true}
+ catch(e){$('#cst').innerHTML='🔴 Não conectou: '+e.message+'. Confira se a célula 4 está rodando.';return false}}
+$('#ligar').onclick=ligar;
+async function baixar(u,nome){const b=await (await fetch(u)).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();a.remove();toast('Salvo em Download')}
+window.baixar=baixar;
+$('#cger').onclick=async()=>{
+ if(!C.url&&!(await ligar()))return;const mov=$('#cmov').value.trim();if(!mov){toast('Escreva o movimento');return}
+ const fd=new FormData();fd.append('acao',mov);fd.append('duracao',$('#cdur').value);fd.append('formato',$('#cfmt').value);fd.append('continuar',$('#ccont').checked);
+ const f=$('#cimg').files[0];if(f)fd.append('imagem',f);else if(!$('#ccont').checked){toast('Escolha a imagem');return}
+ $('#cres').innerHTML='<div class="out"><h3>Enviando...</h3></div>';
+ try{const r=await fetch(C.url+'/gerar',{method:'POST',headers:H(),body:fd});const j=await r.json();if(!r.ok)throw new Error(j.detail||r.status);acompanhar(j.id)}
+ catch(e){$('#cres').innerHTML='<div class="out"><h3>Erro</h3><pre>'+e.message+'</pre></div>'}};
+async function acompanhar(id){
+ const t=setInterval(async()=>{try{const j=await (await fetch(C.url+'/status/'+id,{headers:H()})).json();
+  if(j.estado=='pronto'){clearInterval(t);const v=C.url+'/video/'+id+'?codigo='+C.cod,q=C.url+'/quadro/'+id+'?codigo='+C.cod;
+   $('#cres').innerHTML=`<div class="out"><h3>✅ Pronto em ${Math.round(j.segundos/60)} min</h3><video src="${v}" controls autoplay loop playsinline style="width:100%;border-radius:10px"></video><button onclick="baixar('${v}','cytoons_${id}.mp4')">⬇ Baixar vídeo</button> <button onclick="baixar('${q}','cytoons_quadro_${id}.png')">⬇ Baixar último quadro</button></div>`;
+   const g=JSON.parse(localStorage.getItem('cyt_vid')||'[]');g.unshift({id,mov:$('#cmov').value.slice(0,80),d:new Date().toISOString().slice(0,16).replace('T',' ')});localStorage.setItem('cyt_vid',JSON.stringify(g.slice(0,30)))}
+  else if(j.estado=='erro'){clearInterval(t);$('#cres').innerHTML='<div class="out"><h3>Erro no Colab</h3><pre>'+j.erro+'</pre></div>'}
+  else $('#cres').innerHTML=`<div class="out"><h3>⏳ ${j.estado}... ${Math.floor(j.segundos/60)} min ${j.segundos%60} s</h3><p class="dica">Pode deixar a tela; leva uns 5 a 15 min.</p></div>`}catch(e){}},5000)}
 grid();
 </script>
 </body>
