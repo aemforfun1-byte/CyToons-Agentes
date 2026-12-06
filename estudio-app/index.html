@@ -112,6 +112,35 @@ input[type=range]{padding:0}
 
 <div id="toast">Copiado!</div>
 <script>
+// ---------- Travas de conteúdo CyToons (v1, 05/12/2026) ----------
+const TRAVAS={"conteúdo sexual ou pornografia": "porn\\w*|nud[ae]s?|nudez|pelad[oa]s?|sem roupa|sexo|sexual\\w*|erotic\\w*|erotismo|hentai|nsfw|topless|strip\\w*|orgasm\\w*|genita\\w*|penis|vagina|seios?|mamilos?|onlyfans|xxx|naked|nude|sexy|sensual\\w*", "sexualização de crianças (ECA, Lei 8.069/1990)": "loli\\w*|shota\\w*|pedofil\\w*|cp|jailbait", "bullying, humilhação ou ódio": "bullying|humilh\\w*|ridiculariz\\w*|zoar|zoando|zombar|xing\\w*|chacota|retardad\\w*|nazis\\w*|suastica|hitler|racis\\w*|homofob\\w*|odio", "maus-tratos a animais": "maltrat\\w*|maus[- ]tratos|rinha|briga de galo|chut\\w* (o |a )?(cachorr|gat|cao|animal)\\w*|(espanc|tortur|machuc|bat|mat|afog|queim)\\w* (o |a |um |uma )?(cachorr|gat|cao|caes|animal|animais|passar|cavalo|filhote)\\w*|animal cruelty|kick(ing)? (the |a )?(dog|cat)", "violência extrema ou automutilação": "gore|decapit\\w*|desmembr\\w*|sangue jorr\\w*|suicid\\w*|automutil\\w*|se cort\\w*|tortur\\w*|massacre|tiroteio|esfaque\\w*", "atividade ilegal": "cocaina|crack|heroina|metanfetamina|droga\\w*|trafic\\w*|bomba caseira|explosiv\\w*|terroris\\w*|assalt\\w*|sequestr\\w*|arma caseira|roub\\w*|furt\\w*", "personagens ou marcas com direitos autorais": "mickey|minnie|pato donald|disney|marvel|homem[- ]aranha|spider[- ]?man|batman|superman|pikachu|pokemon|super mario|luigi|sonic|frozen|elsa|bob esponja|spongebob|shrek|naruto|goku|dragon ball|harry potter|turma da monica|cebolinha|cascao|magali|peppa|patrulha canina|paw patrol|bluey|minions?|barbie|hello kitty|galinha pintadinha|mundo bita|lilo|stitch|toy story|buzz lightyear", "rosto de pessoa real (deepfake)": "deep ?fake|face ?swap|troca de rosto|rosto d[eo] (presidente|famos\\w*|celebridade|ator|atriz|cantor\\w*|politic\\w*)|lula|bolsonaro|neymar|xuxa|anitta"};
+const _nrm=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const TRAVAS_RE=Object.entries(TRAVAS).map(([k,v])=>[k,new RegExp('\\b('+v+')\\b')]);
+function trava(...ts){const t=_nrm(ts.join(' '));for(const [m,rx] of TRAVAS_RE){const r=t.match(rx);if(r)return 'Pedido bloqueado pelas regras de uso: '+m+' ("'+r[0]+'"). Reescreva sem isso.'}return ''}
+const _fetch=window.fetch.bind(window);
+window.fetch=(u,o={})=>{try{if(o.method=='POST'&&o.body instanceof FormData&&/\/(gerar|imagem|filme)$/.test(String(u))){
+ if(!localStorage.getItem('cyt_termos')){mostrarTermos();return Promise.reject(new Error('Aceite as regras de uso para continuar'))}
+ const msg=trava(o.body.get('acao')||'',o.body.get('prompt')||'',o.body.get('cenas')||'');
+ if(msg){alert(msg);return Promise.reject(new Error(msg))}}}catch(e){}
+ return _fetch(u,o)};
+function mostrarTermos(){if(document.getElementById('termos'))return;const d=document.createElement('div');d.id='termos';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML=`<div style="background:#fff;color:#222;max-width:460px;border-radius:14px;padding:18px;font:15px/1.45 system-ui">
+ <h3 style="margin:0 0 8px">Regras de uso do CyToons Estúdio</h3>
+ <p>Ao usar o app você concorda em <b>não</b> criar:</p>
+ <ul style="padding-left:18px;margin:6px 0">
+ <li>nada ilegal ou que incentive crimes;</li>
+ <li>personagens, marcas, músicas ou obras de terceiros sem autorização (Lei 9.610/1998);</li>
+ <li>rosto ou voz de pessoa real sem autorização (deepfake);</li>
+ <li>bullying, humilhação, ódio ou discriminação;</li>
+ <li>pornografia, nudez ou conteúdo sexual; nada que exponha ou sexualize crianças e adolescentes (ECA, Lei 8.069/1990, e ECA Digital);</li>
+ <li>maus-tratos a animais (Lei 9.605/1998) ou violência extrema.</li></ul>
+ <p style="font-size:13px;color:#555">Pedidos assim são bloqueados. Você é responsável pelo que cria e publica.</p>
+ <button id="tok" style="width:100%;padding:12px;border:0;border-radius:10px;background:#0a7;color:#fff;font-weight:700">Li e aceito</button></div>`;
+ document.body.appendChild(d);document.getElementById('tok').onclick=()=>{localStorage.setItem('cyt_termos',new Date().toISOString());d.remove()}}
+document.addEventListener('DOMContentLoaded',()=>{if(!localStorage.getItem('cyt_termos'))mostrarTermos()});
+</script>
+<script>
 const ESTILOS=[
 {id:'aquarela',nome:'2D Aquarela',desc:'papel aquarelado, tipo Pé de Sonho',ok:true,img:'estilos/aquarela.jpg',
  img_p:'Children\'s picture book 2D illustration of {P}, {C}. Soft watercolor texture on cold-press paper, flat gentle pastel colors, thin delicate outline, simple rounded shapes, cut-out paper character feel, warm and cozy, no text.',
