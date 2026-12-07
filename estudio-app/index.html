@@ -396,8 +396,10 @@ async function enviarTestador(){const b=$('#enviar');b.disabled=true;b.textConte
 window.novoVideo=()=>{D=VAZIO();FOTO=null;salvarD();$('#tit').value='';$('#pers').value='';$('#foto').value='';$('#fotoPrev').innerHTML='';modo('criar');$('#enviar').disabled=false;$('#enviar').textContent=TEST.on?'📤 Enviar':'📤 Enviar para a Hark';$('#voltar3').style.display='';$('#envStatus').innerHTML='';passo(1)};
 
 // ================= Meus vídeos =================
-const PEDS=()=>JSON.parse(localStorage.getItem('cyt_peds')||'[]');
-const salvarPeds=l=>localStorage.setItem('cyt_peds',JSON.stringify(l.slice(0,40)));
+// lista de pedidos separada por convite: cada testador só vê os dele, mesmo no mesmo celular
+const PKEY=CFG.convite?'cyt_peds_'+CFG.convite:'cyt_peds';
+const PEDS=()=>JSON.parse(localStorage.getItem(PKEY)||'[]');
+const salvarPeds=l=>localStorage.setItem(PKEY,JSON.stringify(l.slice(0,40)));
 function guardarPedido(p){const l=PEDS().filter(x=>x.id!=p.id);l.unshift(p);salvarPeds(l)}
 function acharPed(id){return PEDS().find(x=>x.id==id)}
 function atualizarPed(id,campos){const l=PEDS();const p=l.find(x=>x.id==id);if(!p)return;Object.assign(p,campos);salvarPeds(l);return p}
@@ -419,6 +421,7 @@ function vurl(id,pid){return TEST.on?PONTE+'/pedido/'+pid+'/video/'+id+'?convite
 async function sincTestador(){if(!TEST.on)return;try{const j=await ponte('GET','/convite/eu');lerEu(j);const l=PEDS();
  for(const s of j.pedidos||[]){let p=l.find(x=>x.id==s.id);if(!p){p={id:s.id,ponte:true,titulo:s.titulo||'Vídeo sem nome',estilo:'',n:s.total,criado:s.criado};l.push(p)}
   Object.assign(p,{estado:s.estado,cena:s.cena,total:s.total,mensagem:s.mensagem})}
+ const meus=new Set((j.pedidos||[]).map(s=>s.id));for(let i=l.length-1;i>=0;i--)if(!meus.has(l[i].id))l.splice(i,1);
  l.sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));salvarPeds(l);
  for(const p of l.filter(p=>p.estado=='pronto'&&!p.filme&&p.ponte)){try{const r=await ponte('GET','/pedido/'+p.id);atualizarPed(p.id,{videos:r.videos,filme:r.filme,estilo:p.estilo||(r.pedido&&r.pedido.estilo)||''})}catch(e){}}
  }catch(e){if(e.status==403||e.status==401){TEST.restantes=0;$('#modoT').textContent='Modo testador · '+e.message}}}
