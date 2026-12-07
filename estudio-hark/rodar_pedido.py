@@ -1,9 +1,15 @@
 #!/usr/bin/env python3
 """CyToons Estúdio — runner da Hark (fila encadeada pelo último quadro).
 
+RESERVA: desde a v0.5 o próprio Colab (célula 4, servidor v6) pega os pedidos da ponte e roda
+sozinho. Use este runner só se a fila do Colab não estiver funcionando.
+
 Uso:
-  python3 rodar_pedido.py PEDIDO.json IMAGEM_CENA1 [--saida PASTA] [--parar-em-cada]
+  python3 rodar_pedido.py PEDIDO.json [IMAGEM_CENA1] [--saida PASTA] [--parar-em-cada]
                           [--liberar NN] [--max-seg 100] [--url URL --codigo COD]
+  python3 rodar_pedido.py --ponte ID_DO_PEDIDO [--saida PASTA]   (lê o pedido da ponte e atualiza o estado lá)
+- Sem IMAGEM (pedido v2 com imagem_inicial.modo=criar): cria a imagem da cena 1 pelo texto (/imagem).
+- Cada cena pode ter "duracao" própria (v2); no fim junta tudo em filme.mp4.
 
 - Sem --url/--codigo, lê o endereço na ponte (Worker cytoons-ponte).
   Na Hark: rode o shell com credentials=[{"provider":"cytoons-ponte"}] (a chave é
@@ -26,12 +32,28 @@ PERSONAGENS = [
 ]
 
 
-def ler_ponte():
-    h = {"user-agent": "CyToons-Hark"}
+def ponte(metodo="GET", rota="/colab", dados=None, timeout=30):
+    h = {"user-agent": "CyToons-Hark", "content-type": "application/json"}
     if os.environ.get("CYTOONS_CHAVE"):
         h["x-chave"] = os.environ["CYTOONS_CHAVE"]
-    req = urllib.request.Request(PONTE, headers=h)
-    return json.load(urllib.request.urlopen(req, timeout=20))
+    req = urllib.request.Request(PONTE.rsplit("/colab", 1)[0] + rota, method=metodo, headers=h,
+                                 data=json.dumps(dados).encode() if dados is not None else None)
+    return json.load(urllib.request.urlopen(req, timeout=timeout))
+
+
+def ler_ponte():
+    return ponte("GET", "/colab")
+
+
+PID = None
+def marcar(**campos):
+    """Atualiza o estado do pedido na ponte (só quando rodando com --ponte)."""
+    if not PID:
+        return
+    try:
+        ponte("PATCH", f"/pedido/{PID}", campos)
+    except Exception as e:
+        print("aviso: ponte não atualizou:", e)
 
 
 def curl(*a, timeout=60):
@@ -95,17 +117,34 @@ def relatorio(pasta, ped, cenas):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("pedido"); ap.add_argument("imagem")
+    ap.add_argument("pedido", nargs="?"); ap.add_argument("imagem", nargs="?")
+    ap.add_argument("--ponte", help="ID do pedido na ponte")
     ap.add_argument("--saida"); ap.add_argument("--url"); ap.add_argument("--codigo")
     ap.add_argument("--parar-em-cada", action="store_true")
     ap.add_argument("--liberar", help="NN da cena conferida (ex.: 01)")
     ap.add_argument("--max-seg", type=int, default=100)
     a = ap.parse_args()
+    global PID
     T0 = time.time()
-    ped = json.load(open(a.pedido))
+    if a.ponte:
+        PID = a.ponte
+        reg = ponte("GET", f"/pedido/{PID}")
+        ped = reg["pedido"]
+        pasta = a.saida or os.path.abspath(f"pedido_{PID}/saida")
+        os.makedirs(pasta, exist_ok=True)
+        json.dump(ped, open(os.path.join(os.path.dirname(pasta), "pedido.json"), "w"), ensure_ascii=False, indent=1)
+        if reg.get("tem_imagem") and not a.imagem:
+            import base64
+            im = ponte("GET", f"/pedido/{PID}/imagem", timeout=60)
+            a.imagem = f"{pasta}/cena01_base" + (os.path.splitext(im.get("imagem_nome") or "x.jpg")[1] or ".jpg")
+            open(a.imagem, "wb").write(base64.b64decode(im["imagem_b64"]))
+    else:
+        if not a.pedido:
+            ap.error("informe PEDIDO.json ou --ponte ID")
+        ped = json.load(open(a.pedido))
+        pasta = a.saida or os.path.join(os.path.dirname(os.path.abspath(a.pedido)), "saida")
+        os.makedirs(pasta, exist_ok=True)
     cenas = ped["cenas"]
-    pasta = a.saida or os.path.join(os.path.dirname(os.path.abspath(a.pedido)), "saida")
-    os.makedirs(pasta, exist_ok=True)
     if a.liberar:
         open(f"{pasta}/ok_{int(a.liberar):02d}", "w").write(time.strftime("%Y-%m-%d %H:%M"))
     url, cod = a.url, a.codigo
@@ -120,6 +159,30 @@ def main():
         print(f"COLAB_FORA: {url} não respondeu ao /ping."); return 4
     prefixo = "EN:" if versao >= 5 else ""  # servidor v4 ainda traduz tudo
     dur = ped.get("duracao", "Longo (5 s)"); fmt = ped.get("formato", "Rápido 16:9"); sem = str(ped.get("semente", 7))
+    marcar(estado="gerando", total=len(cenas), mensagem="Preparando (reserva da Hark)")
+    if not a.imagem:
+        a.imagem = f"{pasta}/cena01_base.png"
+        if not os.path.exists(a.imagem):
+            ii = ped.get("imagem_inicial") or {}
+            pr = (ii.get("prompt_en") or "").strip()
+            texto = (prefixo + pr) if pr else (ii.get("descricao_pt") or cenas[0].get("acao_pt", ""))
+            fimg = "Vertical 9:16 (Reels)" if "9:16" in fmt else "Horizontal 16:9"
+            marcar(mensagem="Criando a imagem inicial")
+            r = curl(*H, "-X", "POST", f"{url}/imagem", "-F", f"prompt={texto}", "-F", "estilo=Nenhum (só o meu texto)",
+                     "-F", f"formato={fimg}", "-F", f"semente={sem}", timeout=60)
+            try:
+                iid = json.loads(r)["id"]
+            except Exception:
+                print(f"FALHA ao pedir a imagem inicial: {r[:300]}"); marcar(estado="erro", mensagem="falha na imagem inicial"); return 1
+            while True:
+                st = json.loads(curl(*H, f"{url}/status/{iid}", timeout=30) or "{}")
+                if st.get("estado") == "pronto": break
+                if st.get("estado") in ("erro", "não existe"):
+                    print(f"ERRO imagem inicial: {st}"); marcar(estado="erro", mensagem=str(st.get("erro"))[:200]); return 1
+                if time.time() - T0 > a.max_seg:
+                    print("PAUSA imagem inicial. Rode de novo (a imagem será pedida outra vez)."); return 0
+                time.sleep(10)
+            curl(f"{url}/imagem/{iid}?codigo={cod}", "-o", a.imagem, timeout=60)
     for i, c in enumerate(cenas):
         n = f"{i+1:02d}"; v = f"{pasta}/cena{n}.mp4"; q = f"{pasta}/quadro{n}.png"
         if os.path.exists(v) and duracao(v) > 0:
@@ -128,6 +191,7 @@ def main():
                 print(f"CONFERIR cena {n}: abra {pasta}/cena{n}_grade.jpg" + (f" e {pasta}/trans{i:02d}-{n}.jpg" if i else "")
                       + f". Se ok: rode de novo com --liberar {n}"); return 2
             continue
+        marcar(cena=i + 1, mensagem=f"Gerando cena {i+1} de {len(cenas)}")
         jf = f"{pasta}/job{n}"
         if os.path.exists(jf):
             jid = open(jf).read().strip()
@@ -136,7 +200,7 @@ def main():
             pr = (c.get("prompt_en") or "").strip()
             acao = (prefixo + pr) if pr else c.get("acao_pt", "")
             r = curl(*H, "-X", "POST", f"{url}/gerar", "-F", f"acao={acao}", "-F", f"imagem=@{base}",
-                     "-F", f"duracao={dur}", "-F", f"formato={fmt}", "-F", f"semente={sem}", timeout=90)
+                     "-F", f"duracao={c.get('duracao') or dur}", "-F", f"formato={fmt}", "-F", f"semente={sem}", timeout=90)
             try:
                 jid = json.loads(r)["id"]
             except Exception:
@@ -152,7 +216,7 @@ def main():
             if e == "pronto":
                 break
             if e in ("erro", "não existe"):
-                print(f"ERRO cena {n}: {st}"); os.remove(jf); return 1
+                print(f"ERRO cena {n}: {st}"); os.remove(jf); marcar(estado="erro", mensagem=f"cena {n}: {st.get('erro','')}"[:200]); return 1
             if time.time() - T0 > a.max_seg:
                 print(f"PAUSA cena {n} ({e}, {st.get('segundos','?')} s). Rode de novo para continuar."); return 0
             time.sleep(15)
@@ -168,6 +232,15 @@ def main():
         if a.parar_em_cada and not os.path.exists(f"{pasta}/ok_{n}"):
             print(f"CONFERIR cena {n}: abra {pasta}/cena{n}_grade.jpg; se ok, rode de novo com --liberar {n}"); return 2
     relatorio(pasta, ped, cenas)
+    filme = f"{pasta}/filme.mp4"
+    if len(cenas) > 1 and not os.path.exists(filme):
+        lst = f"{pasta}/lista.txt"
+        open(lst, "w").write("".join(f"file 'cena{k+1:02d}.mp4'\n" for k in range(len(cenas))))
+        try:
+            ff("-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", filme)
+        except subprocess.CalledProcessError:
+            ff("-f", "concat", "-safe", "0", "-i", lst, "-c:v", "libx264", "-pix_fmt", "yuv420p", "-an", filme)
+    marcar(estado="pronto", cena=len(cenas), mensagem="Pronto (a Hark manda os arquivos no chat)")
     print(f"FIM: {len(cenas)} cenas em {pasta} (cena01.mp4 ...). Relatório: {pasta}/relatorio.md"); return 0
 
 
