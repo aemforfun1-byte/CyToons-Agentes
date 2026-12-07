@@ -32,3 +32,12 @@ Formato do `pedido.json`:
  "imagem":"cena01_base.png","personagens":["..."],"encadeamento":"ultimo_quadro",
  "cenas":[{"n":1,"acao_pt":"...","prompt_en":"...","traducao":"ok"}]}
 ```
+
+## Convites de testadores (ponte v3, 07/12/2026)
+- Link do testador: `https://htmlpreview.github.io/?https://github.com/aemforfun1-byte/CyToons-Agentes/blob/main/estudio-app/index.html#convite=CODIGO`
+  (use `#`, não `&`: o htmlpreview junta `&...` ao endereço do arquivo e dá 404). `#convite=SAIR` tira o aparelho do modo testador.
+- Padrão de cada convite: 3 pedidos, até 3 cenas, até 5 s por cena, 1 pedido a cada 2 min, só qualidade Rápida.
+- Admin (x-chave): `POST /convite {nome}`, `GET /convites`, `PATCH /convite/CODIGO {ativo, limite_pedidos, usados, ...}`, `DELETE /convite/CODIGO`.
+- Testador (x-convite): `GET /convite/eu`, `POST /pedido`, `GET /pedido/ID` e `/pedido/ID/video/VID` só dos próprios pedidos. Não vê fila, endereço/código do Colab nem a chave.
+- O Colab (célula 4, servidor v6) pega os pedidos de convite como qualquer outro (nada muda no notebook).
+- `python3 monitor.py --testadores` lista os pedidos de testadores esperando (sai 3 se houver).

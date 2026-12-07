@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CyToons Estúdio — monitor da Hark (v0.5).
+"""CyToons Estúdio — monitor da Hark (v0.5 + convites de testadores).
 
 A Hark NÃO roda a fila: o Colab (célula 4, servidor v6) pega os pedidos da ponte e gera sozinho.
 A Hark só liga o Colab, vigia a conexão e arquiva os pedidos no GitHub.
@@ -7,6 +7,7 @@ A Hark só liga o Colab, vigia a conexão e arquiva os pedidos no GitHub.
 Uso (na Hark: shell com credentials=[{"provider":"cytoons-ponte"}]; fora: export CYTOONS_CHAVE=...):
   python3 monitor.py                 # checa ponte, túnel e fila; imprime uma linha de SITUAÇÃO
   python3 monitor.py --marcar-ligando  # se há pedido "novo" e o Colab está fora, marca "ligando" (o app mostra)
+  python3 monitor.py --testadores     # só lista os pedidos de testadores pendentes (sai 3 se houver algum)
   python3 monitor.py --arquivar REPO   # grava pedidos/AAAA-MM-DD_<id>/pedido.json no clone REPO (git add/commit/push à parte)
 
 Situações impressas na última linha (a Hark age conforme):
@@ -85,7 +86,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--marcar-ligando", action="store_true")
     ap.add_argument("--arquivar", metavar="REPO")
+    ap.add_argument("--testadores", action="store_true")
     a = ap.parse_args()
+    if a.testadores:
+        fila = ponte("GET", "/pedidos?estado=novo,ligando").get("pedidos", [])
+        t = [r for r in fila if r.get("convite")]
+        for r in t:
+            print(f"🧪 {r.get('testador') or r['convite']} · {r['id']} [{r['estado']}] · {r.get('titulo') or '(sem nome)'} · há {idade_min(r['criado']):.0f} min")
+        print(f"TESTADORES_ESPERANDO: {len(t)}"); return 3 if t else 0
     try:
         colab = ponte("GET", "/colab")
     except Exception as e:
@@ -97,6 +105,9 @@ def main():
     print(f"Colab: {'🟢 no ar, servidor v%s, %s' % (p.get('versao'), p.get('gpu')) if p else '🔴 não responde'}")
     for r in fila:
         print(f"  pedido {r['id']} [{r['estado']}] {r.get('mensagem','')} · {r.get('titulo','')} · atualizado há {idade_min(r['atualizado']):.0f} min")
+    testes = [r for r in fila if r.get("convite") and r["estado"] in ("novo", "ligando")]
+    print(f"Testadores esperando: {len(testes)}" + ("".join(
+        f"\n  🧪 {r.get('testador') or r['convite']} · {r['id']} · {r.get('titulo') or '(sem nome)'} · há {idade_min(r['criado']):.0f} min" for r in testes)))
     if a.arquivar:
         feitos = arquivar(a.arquivar)
         print("Arquivados:", ", ".join(feitos) if feitos else "nada novo")

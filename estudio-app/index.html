@@ -91,6 +91,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45
 <body>
 <header><h1>🎨 CyToons Estúdio <small>v0.5</small></h1><button class="pill" id="pill" onclick="explicarPill()">⚪ Colab desligado</button></header>
 <span id="pillTxt">a Hark liga quando você enviar</span>
+<div id="modoT" style="display:none;margin:2px 16px 6px;padding:8px 12px;border-radius:12px;background:#3b3348;color:#ffd99a;font-size:14px;font-weight:600"></div>
 <nav><button data-t="novo" class="on">🎬 Novo vídeo</button><button data-t="meus">📁 Meus vídeos</button><button data-t="cfg" class="cfg" aria-label="Avançado">⚙️</button></nav>
 
 <main>
@@ -121,7 +122,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45
  </div>
 
  <div id="p3" class="passo" style="display:none">
-  <h2>Pronto para enviar</h2><p class="sub">Confira e envie. A Hark liga o Colab e o vídeo aparece em Meus vídeos.</p>
+  <h2>Pronto para enviar</h2><p class="sub" id="p3sub">Confira e envie. A Hark liga o Colab e o vídeo aparece em Meus vídeos.</p>
   <label>Formato</label>
   <div class="seg"><button id="fH" class="on">📺 Deitado<br><small style="font-weight:400">YouTube</small></button><button id="fV">📱 Em pé<br><small style="font-weight:400">Reels / TikTok</small></button></div>
   <label>Resumo</label>
@@ -136,7 +137,7 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45
 
 <!-- ============ MEUS VÍDEOS ============ -->
 <section id="meus" class="tela">
- <h2>Meus vídeos</h2><p class="sub">Pedidos enviados deste celular.</p>
+ <h2>Meus vídeos</h2><p class="sub" id="meusSub">Pedidos enviados deste celular.</p>
  <div id="lista"></div>
 </section>
 
@@ -221,7 +222,8 @@ const ESTILOS=[
  ip:'Photorealistic cinematic photo of {P}, natural lighting, shallow depth of field, 35mm film look, high detail, no text.',
  vp:'photorealistic, cinematic, natural lighting, 35mm film look, handheld camera with subtle movement'}
 ];
-const DURS=[['2','Prévia (2 s)'],['3','Padrão (3 s)'],['5','Longo (5 s)']];
+const DURS0=[['2','Prévia (2 s)'],['3','Padrão (3 s)'],['5','Longo (5 s)']];
+let DURS=DURS0;
 const $=s=>document.querySelector(s);
 const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function toast(t,ms){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms||2200)}
@@ -235,6 +237,12 @@ const salvarD=()=>localStorage.setItem('cyt_rasc',JSON.stringify(D));
 const CFG={chave:localStorage.getItem('cyt_chave')||'',url:localStorage.getItem('cyt_url')||'',cod:localStorage.getItem('cyt_cod')||'',
  qual:localStorage.getItem('cyt_qual')||'r',sem:Number(localStorage.getItem('cyt_sem')||7),versao:0,ligado:false};
 const PONTE='https://cytoons-ponte.aemforfun1.workers.dev';
+// ---------- Modo testador: link com #convite=CODIGO (ou ?convite=) ----------
+(()=>{const m=location.href.match(/[?&#]convite=([A-Za-z0-9-]{4,20})/);if(m){const c=m[1].toUpperCase();
+ if(c=='SAIR')localStorage.removeItem('cyt_convite');else localStorage.setItem('cyt_convite',c)}})();
+CFG.convite=localStorage.getItem('cyt_convite')||'';
+const TEST={on:!!CFG.convite,restantes:null,max_cenas:3,max_seg:5,nome:''};
+if(TEST.on)CFG.qual='r';
 
 // ================= Navegação =================
 function tela(t){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==t));
@@ -271,7 +279,8 @@ function rCenas(){$('#cenas').innerHTML=D.cenas.map((c,i)=>`<div class="cena"><d
  <textarea oninput="mudar(${i},this.value)" placeholder="${i?'e depois, o que acontece?':'o que acontece? ex: Tonhão rega as plantas e a Pit pula no balde'}">${esc(c.pt)}</textarea>
  <div class="dur">Duração:${DURS.map(([v,t])=>`<button class="${c.dur==v?'on':''}" onclick="durCena(${i},'${v}')">${v} s</button>`).join('')}</div></div>`).join('');
  const t=D.cenas.reduce((a,c)=>a+Number(c.dur),0);$('#total').textContent=`${D.cenas.length} cena(s) · ${t} s no total`;
- $('#addCena').style.display=t>=60?'none':'block'}
+ $('#addCena').style.display=t>=60||(TEST.on&&D.cenas.length>=TEST.max_cenas)?'none':'block';
+ if(TEST.on)$('#total').textContent+=` · modo testador: até ${TEST.max_cenas} cenas de até ${TEST.max_seg} s`}
 window.mudar=(i,v)=>{D.cenas[i].pt=v;salvarD()};
 window.durCena=(i,v)=>{D.cenas[i].dur=v;salvarD();rCenas()};
 window.mover=(i,d)=>{const j=i+d;if(j<0||j>=D.cenas.length)return;[D.cenas[i],D.cenas[j]]=[D.cenas[j],D.cenas[i]];salvarD();rCenas()};
@@ -282,6 +291,9 @@ function validar(final){if(!D.est)return 'Escolha um estilo no passo 1.';
  if(!cenasCheias().length)return 'Escreva o que acontece na cena 1.';
  if(D.modo=='foto'&&!FOTO)return 'Escolha a foto ou toque em ✨ Criar pela descrição.';
  if(D.modo=='criar'&&!D.pers.trim())return 'Conte quem aparece, para o Colab desenhar a 1ª imagem.';
+ if(TEST.on){if(cenasCheias().length>TEST.max_cenas)return `No modo testador são até ${TEST.max_cenas} cenas.`;
+  if(cenasCheias().some(c=>Number(c.dur)>TEST.max_seg))return `No modo testador cada cena tem até ${TEST.max_seg} s.`;
+  if(TEST.restantes===0)return 'Seus vídeos de teste acabaram.'}
  const m=trava(D.tit,D.pers,...D.cenas.map(c=>c.pt));if(m)return m;return ''}
 
 // ================= Tradução (grátis, MyMemory) =================
@@ -317,7 +329,7 @@ async function revisar(){fmtBtns();const st=ESTILOS.find(e=>e.id==D.est)||{};con
  <dt>Imagem inicial</dt><dd>${D.modo=='foto'&&FOTO?`<img src="${URL.createObjectURL(FOTO)}" alt=""> sua foto`:'o Colab desenha pela descrição'}</dd>
  <dt>Cenas (${cs.length} · ${tot} s)</dt><dd><ol>${cs.map(c=>`<li>${esc(c.pt)} <span style="color:var(--sub)">· ${c.dur} s</span></li>`).join('')}</ol></dd></dl>`;
  $('#envStatus').innerHTML='';$('#enviar').disabled=true;$('#enviar').textContent='⏳ Preparando...';$('#tradAviso').innerHTML='';
- await montar();$('#enviar').disabled=false;$('#enviar').textContent='📤 Enviar para a Hark'}
+ await montar();$('#enviar').disabled=false;$('#enviar').textContent=TEST.on?'📤 Enviar':'📤 Enviar para a Hark'}
 async function montar(){const st=ESTILOS.find(e=>e.id==D.est);if(!st)return;const cs=cenasCheias();TRAD_OK=true;
  const persEN=D.pers.trim()?(await traduzir(D.pers)).replace(/\s*;\s*/g,', '):'';if(D.pers.trim()&&!persEN)TRAD_OK=false;
  const cenas=[];for(let i=0;i<cs.length;i++){const en=await traduzir(cs[i].pt);if(!en)TRAD_OK=false;
@@ -346,9 +358,12 @@ async function compartilhar(texto,arquivos){
  try{await navigator.clipboard.writeText(texto)}catch(e){}
  arquivos.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
  return 'copy'}
-async function ponte(metodo,rota,dados){const r=await fetch(PONTE+rota,{method:metodo,headers:{'x-chave':CFG.chave,'content-type':'application/json'},body:dados?JSON.stringify(dados):undefined});
- if(r.status==401)throw new Error('chave');if(!r.ok)throw new Error('ponte '+r.status);return r.json()}
+async function ponte(metodo,rota,dados){const h={'content-type':'application/json'};if(TEST.on)h['x-convite']=CFG.convite;else h['x-chave']=CFG.chave;
+ const r=await fetch(PONTE+rota,{method:metodo,headers:h,body:dados?JSON.stringify(dados):undefined});
+ if(r.ok)return r.json();let j={};try{j=await r.json()}catch(e){}
+ if(r.status==401&&!TEST.on)throw new Error('chave');const e=new Error(j.erro||('ponte '+r.status));e.status=r.status;e.dados=j;throw e}
 $('#enviar').onclick=async()=>{const v=validar(true);if(v){toast(v,3500);return}if(!PED)await montar();
+ if(TEST.on)return enviarTestador();
  $('#enviar').disabled=true;$('#enviar').textContent='⏳ Enviando...';
  const ped=JSON.parse(JSON.stringify(PED));ped.criado=new Date().toISOString();
  let jpg=null;if(ped.imagem){try{jpg=await fotoJPEG(FOTO)}catch(e){jpg=FOTO}}
@@ -366,7 +381,19 @@ $('#enviar').onclick=async()=>{const v=validar(true);if(v){toast(v,3500);return}
   '<button class="mini" style="width:100%;margin-top:12px" onclick="novoVideo()">+ Fazer outro vídeo</button>';
  $('#voltar3').style.display='none';$('#envStatus').scrollIntoView({behavior:'smooth',block:'center'});
  if(viaPonte)vigiar(id)};
-window.novoVideo=()=>{D=VAZIO();FOTO=null;salvarD();$('#tit').value='';$('#pers').value='';$('#foto').value='';$('#fotoPrev').innerHTML='';modo('criar');$('#enviar').disabled=false;$('#enviar').textContent='📤 Enviar para a Hark';$('#voltar3').style.display='';$('#envStatus').innerHTML='';passo(1)};
+async function enviarTestador(){const b=$('#enviar');b.disabled=true;b.textContent='⏳ Enviando...';
+ const ped=JSON.parse(JSON.stringify(PED));ped.criado=new Date().toISOString();
+ let jpg=null;if(ped.imagem){try{jpg=await fotoJPEG(FOTO)}catch(e){jpg=FOTO}}
+ try{const r=await ponte('POST','/pedido',{pedido:ped,imagem_b64:jpg?await b64(jpg):'',imagem_nome:ped.imagem||''});
+  if(typeof r.restantes=='number'){TEST.restantes=r.restantes;banner()}
+  guardarPedido({id:r.id,ponte:true,titulo:ped.titulo||cenasCheias()[0].pt.slice(0,50),estilo:ped.estilo,n:ped.cenas.length,criado:ped.criado,estado:'novo',cena:0,total:ped.cenas.length,rasc:JSON.parse(JSON.stringify(D))});
+  b.textContent='✅ Na fila';
+  $('#envStatus').innerHTML=`<div class="status" id="st_${r.id}">${htmlEstado(acharPed(r.id))}</div><button class="mini" style="width:100%;margin-top:12px" onclick="novoVideo()">+ Fazer outro vídeo</button>`;
+  $('#voltar3').style.display='none';$('#envStatus').scrollIntoView({behavior:'smooth',block:'center'});vigiar(r.id)}
+ catch(e){b.disabled=false;b.textContent='📤 Enviar';
+  if(e.dados&&typeof e.dados.restantes=='number'){TEST.restantes=e.dados.restantes;banner()}
+  $('#envStatus').innerHTML=`<div class="erro">${esc(e.status?e.message:'Sem internet agora. Tente de novo em instantes.')}</div>`}}
+window.novoVideo=()=>{D=VAZIO();FOTO=null;salvarD();$('#tit').value='';$('#pers').value='';$('#foto').value='';$('#fotoPrev').innerHTML='';modo('criar');$('#enviar').disabled=false;$('#enviar').textContent=TEST.on?'📤 Enviar':'📤 Enviar para a Hark';$('#voltar3').style.display='';$('#envStatus').innerHTML='';passo(1)};
 
 // ================= Meus vídeos =================
 const PEDS=()=>JSON.parse(localStorage.getItem('cyt_peds')||'[]');
@@ -376,26 +403,34 @@ function acharPed(id){return PEDS().find(x=>x.id==id)}
 function atualizarPed(id,campos){const l=PEDS();const p=l.find(x=>x.id==id);if(!p)return;Object.assign(p,campos);salvarPeds(l);return p}
 const NOMES={novo:'Na fila',ligando:'Hark ligando o Colab',gerando:'Gerando',pronto:'Pronto',erro:'Não deu certo'};
 function textoEstado(p){if(!p)return '';if(!p.ponte&&p.estado=='novo')return 'Enviado para a Hark';
+ if(TEST.on&&p.estado=='novo')return 'Na fila';if(TEST.on&&p.estado=='ligando')return 'Ligando o estúdio';
  if(p.estado=='gerando')return p.mensagem&&!/^Gerando/.test(p.mensagem)?p.mensagem:`Gerando cena ${p.cena||1} de ${p.total||p.n}`;
  return NOMES[p.estado]||p.estado}
 function pct(p){if(p.estado=='pronto')return 100;if(p.estado=='gerando')return Math.max(8,Math.round(((p.cena||1)-0.5)/(p.total||p.n||1)*100));if(p.estado=='ligando')return 5;return 2}
 function htmlEstado(p){if(!p)return '';const ic={novo:'🕓',ligando:'🔌',gerando:'⏳',pronto:'✅',erro:'⚠️'}[p.estado]||'🕓';
  return `<b>${ic} ${esc(textoEstado(p))}</b>${p.estado!='erro'?`<div class="prog"><i style="width:${pct(p)}%"></i></div>`:''}
- <p class="dica">${p.estado=='erro'?esc(amigavel(p.mensagem||'')):p.estado=='pronto'?'Baixe em Meus vídeos.':p.ponte?'Pode fechar o app: o pedido continua. Cada cena de 5 s leva uns 4 min.':'Sem a chave da ponte o app não acompanha; a Hark avisa no chat.'}</p>`}
-function amigavel(m){m=String(m||'');if(/bloquead|regras de uso/i.test(m))return m;
+ <p class="dica">${p.estado=='erro'?esc(amigavel(p.mensagem||'')):p.estado=='pronto'?'Baixe em Meus vídeos.':TEST.on&&['novo','ligando'].includes(p.estado)?'Na fila: o vídeo sai quando o estúdio estiver ligado. Pode fechar o app.':p.ponte?'Pode fechar o app: o pedido continua. Cada cena de 5 s leva uns 4 min.':'Sem a chave da ponte o app não acompanha; a Hark avisa no chat.'}</p>`}
+function amigavel(m){m=String(m||'');if(/bloquead|regras de uso/i.test(m))return m;if(TEST.on&&/estúdio/i.test(m))return m;
  if(/fetch|network|Failed|timeout|tempo/i.test(m))return 'O Colab parou de responder. Peça à Hark para ligar de novo.';
  if(/CUDA|memory|memória|OOM/i.test(m))return 'O Colab ficou sem memória. Tente menos cenas ou a qualidade Rápida.';
  if(/não existe|reinici/i.test(m))return 'O Colab reiniciou e perdeu este pedido. Envie de novo.';
  return 'Algo deu errado no Colab. Envie de novo ou peça ajuda à Hark.'}
-function vurl(id){return CFG.url+'/video/'+id+'?codigo='+encodeURIComponent(CFG.cod)}
-function lista(){const l=PEDS();
+function vurl(id,pid){return TEST.on?PONTE+'/pedido/'+pid+'/video/'+id+'?convite='+encodeURIComponent(CFG.convite):CFG.url+'/video/'+id+'?codigo='+encodeURIComponent(CFG.cod)}
+async function sincTestador(){if(!TEST.on)return;try{const j=await ponte('GET','/convite/eu');lerEu(j);const l=PEDS();
+ for(const s of j.pedidos||[]){let p=l.find(x=>x.id==s.id);if(!p){p={id:s.id,ponte:true,titulo:s.titulo||'Vídeo sem nome',estilo:'',n:s.total,criado:s.criado};l.push(p)}
+  Object.assign(p,{estado:s.estado,cena:s.cena,total:s.total,mensagem:s.mensagem})}
+ l.sort((a,b)=>String(b.criado).localeCompare(String(a.criado)));salvarPeds(l);
+ for(const p of l.filter(p=>p.estado=='pronto'&&!p.filme&&p.ponte)){try{const r=await ponte('GET','/pedido/'+p.id);atualizarPed(p.id,{videos:r.videos,filme:r.filme,estilo:p.estilo||(r.pedido&&r.pedido.estilo)||''})}catch(e){}}
+ }catch(e){if(e.status==403||e.status==401){TEST.restantes=0;$('#modoT').textContent='Modo testador · '+e.message}}}
+let _sinc=0;function lista(){if(TEST.on&&Date.now()-_sinc>15000){_sinc=Date.now();sincTestador().then(()=>{if($('#meus').classList.contains('on'))lista()})}
+ const l=PEDS();
  $('#lista').innerHTML=l.length?l.map(p=>{const vids=(p.videos||[]).filter(v=>v.n>0);const pronto=p.estado=='pronto';
   return `<div class="ped"><div class="t"><b>${esc(p.titulo||'Vídeo sem nome')}</b><span class="est-tag ${esc(p.estado)}">${esc(textoEstado(p))}</span></div>
   <small>${esc(p.estilo||'')} · ${p.n} cena(s) · ${new Date(p.criado).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}</small>
   ${p.estado=='gerando'||p.estado=='ligando'?`<div class="prog"><i style="width:${pct(p)}%"></i></div>`:''}
   ${p.estado=='erro'?`<p class="dica">${esc(amigavel(p.mensagem))}</p>`:''}
-  ${pronto&&p.filme&&CFG.ligado?`<video src="${vurl(p.filme)}" controls playsinline preload="metadata"></video>`:''}
-  ${pronto&&!CFG.ligado?'<p class="dica">O Colab está desligado: os arquivos só podem ser baixados com ele ligado. Peça à Hark se precisar.</p>':''}
+  ${pronto&&p.filme&&CFG.ligado?` <video src="${vurl(p.filme,p.id)}" controls playsinline preload="metadata"></video>`:''}
+  ${pronto&&!CFG.ligado?(TEST.on?'<p class="dica">O estúdio está desligado agora: o download volta quando ele ligar.</p>':'<p class="dica">O Colab está desligado: os arquivos só podem ser baixados com ele ligado. Peça à Hark se precisar.</p>'):''}
   <div class="acoes">${pronto&&p.filme&&CFG.ligado?`<button onclick="baixarFilme('${p.id}')">⬇ Vídeo completo</button>`:''}${pronto&&vids.length>1&&CFG.ligado?`<button onclick="baixarCenas('${p.id}')">⬇ Cenas separadas</button>`:''}
   <button onclick="reusar('${p.id}')">✏️ Usar de novo</button><button onclick="apagarPed('${p.id}')" aria-label="apagar">🗑</button></div></div>`}).join('')
   :'<div class="vazio">Nenhum vídeo ainda.<br>Toque em 🎬 Novo vídeo para começar.</div>';
@@ -403,24 +438,29 @@ function lista(){const l=PEDS();
 async function baixar(u,nome){try{const b=await (await fetch(u)).blob();const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome;document.body.appendChild(a);a.click();a.remove();toast('Salvo em Download')}
  catch(e){toast(amigavel(e.message),3500)}}
 const nomeArq=p=>'cytoons_'+String(p.titulo||p.id).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').slice(0,30);
-window.baixarFilme=id=>{const p=acharPed(id);baixar(vurl(p.filme),nomeArq(p)+'.mp4')};
-window.baixarCenas=async id=>{const p=acharPed(id);for(const v of (p.videos||[]).filter(v=>v.n>0)){await baixar(vurl(v.id),nomeArq(p)+'_cena'+String(v.n).padStart(2,'0')+'.mp4');await espera(800)}};
+window.baixarFilme=id=>{const p=acharPed(id);baixar(vurl(p.filme,p.id),nomeArq(p)+'.mp4')};
+window.baixarCenas=async id=>{const p=acharPed(id);for(const v of (p.videos||[]).filter(v=>v.n>0)){await baixar(vurl(v.id,p.id),nomeArq(p)+'_cena'+String(v.n).padStart(2,'0')+'.mp4');await espera(800)}};
 window.reusar=id=>{const p=acharPed(id);if(!p||!p.rasc)return;D=Object.assign(VAZIO(),p.rasc);D.passo=2;salvarD();$('#tit').value=D.tit;$('#pers').value=D.pers;modo(D.modo=='foto'?'foto':'criar');tela('novo');passo(2)};
 window.apagarPed=id=>{if(!confirm('Tirar este vídeo da lista?'))return;salvarPeds(PEDS().filter(x=>x.id!=id));lista()};
 const VIG={};
-function vigiar(id){if(VIG[id]||!CFG.chave)return;VIG[id]=setInterval(async()=>{try{const r=await ponte('GET','/pedido/'+id);
+function vigiar(id){if(VIG[id]||!(CFG.chave||TEST.on))return;VIG[id]=setInterval(async()=>{try{const r=await ponte('GET','/pedido/'+id);
   const p=atualizarPed(id,{estado:r.estado,cena:r.cena,total:r.total,mensagem:r.mensagem,videos:r.videos,filme:r.filme});
   const box=document.getElementById('st_'+id);if(box)box.innerHTML=htmlEstado(p);
   if($('#meus').classList.contains('on'))lista();
   if(['pronto','erro'].includes(r.estado)){clearInterval(VIG[id]);delete VIG[id];if(r.estado=='pronto'){toast('🎉 Vídeo pronto! Veja em Meus vídeos',4000);checarColab()}}}catch(e){}},20000)}
 
 // ================= Colab: pílula de status =================
-function pill(on){CFG.ligado=on;$('#pill').textContent=on?'🟢 Colab ligado':'⚪ Colab desligado';$('#pill').classList.toggle('on',on);
- $('#pillTxt').textContent=on?'pronto para gerar':'a Hark liga quando você enviar'}
-window.explicarPill=()=>toast(CFG.ligado?'O Colab (computador que faz os vídeos) está ligado.':'O Colab é o computador que faz os vídeos. Não precisa ligar: a Hark liga quando você enviar.',4000);
+function pill(on){CFG.ligado=on;const nm=TEST.on?'Estúdio':'Colab';$('#pill').textContent=on?'🟢 '+nm+' ligado':'⚪ '+nm+' desligado';$('#pill').classList.toggle('on',on);
+ $('#pillTxt').textContent=on?'pronto para gerar':TEST.on?'seu pedido espera na fila':'a Hark liga quando você enviar'}
+window.explicarPill=()=>toast(TEST.on?(CFG.ligado?'O estúdio (computador que faz os vídeos) está ligado.':'O estúdio liga algumas vezes por dia. Seu pedido espera na fila e sai sozinho.'):CFG.ligado?'O Colab (computador que faz os vídeos) está ligado.':'O Colab é o computador que faz os vídeos. Não precisa ligar: a Hark liga quando você enviar.',4000);
 async function ping(){if(!CFG.url)return false;try{const r=await fetch(CFG.url+'/ping',{headers:{'x-codigo':CFG.cod}});if(!r.ok)return false;const j=await r.json();CFG.versao=j.versao||0;return true}catch(e){return false}}
 async function lerPonte(){if(!CFG.chave)return false;try{const j=await ponte('GET','/colab');if(!j.url)return false;CFG.url=j.url;CFG.cod=j.codigo;localStorage.setItem('cyt_url',CFG.url);localStorage.setItem('cyt_cod',CFG.cod);$('#curl').value=CFG.url;$('#ccod').value=CFG.cod;return true}catch(e){return false}}
-async function checarColab(){let ok=await ping();if(!ok&&await lerPonte())ok=await ping();pill(ok);return ok}
+function lerEu(j){TEST.restantes=j.restantes;TEST.max_cenas=j.max_cenas||3;TEST.max_seg=j.max_seg_cena||5;TEST.nome=j.nome||'';
+ DURS=DURS0.filter(d=>Number(d[0])<=TEST.max_seg);banner();pill(!!j.estudio_ligado)}
+function banner(){if(!TEST.on)return;const n=TEST.restantes;$('#modoT').style.display='block';
+ $('#modoT').textContent='🧪 Modo testador · '+(n==null?'...':n==1?'1 vídeo restante':n+' vídeos restantes');}
+async function checarColab(){if(TEST.on){try{lerEu(await ponte('GET','/convite/eu'))}catch(e){if(e.status){$('#modoT').style.display='block';$('#modoT').textContent='🧪 Modo testador · '+e.message}}return CFG.ligado}
+ let ok=await ping();if(!ok&&await lerPonte())ok=await ping();pill(ok);return ok}
 setInterval(checarColab,60000);
 
 // ================= Avançado =================
@@ -456,6 +496,8 @@ $('#direto').onclick=async()=>{const st=$('#diretoSt');const v=validar(true);if(
  catch(e){atualizarPed(id,{estado:'erro',mensagem:e.message,videos});st.innerHTML=`<div class="erro">${esc(amigavel(e.message))}</div>`}};
 
 // ================= Início =================
+if(TEST.on){document.querySelector('nav button.cfg').style.display='none';$('#p3sub').textContent='Confira e envie. O vídeo entra na fila e aparece em Meus vídeos.';
+ $('#enviar').textContent='📤 Enviar';$('#meusSub').textContent='Seus pedidos de teste.';banner();pill(false)}
 modo(D.modo=='foto'?'foto':'criar');passo(D.passo||1);checarColab();
 PEDS().filter(p=>p.ponte&&!['pronto','erro'].includes(p.estado)).forEach(p=>vigiar(p.id));
 </script>
