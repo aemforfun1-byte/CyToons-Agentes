@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d1b2e">
-<title>CyToons Estúdio de Estilos v0.3</title>
+<title>CyToons Estúdio de Estilos v0.4</title>
 <style>
 :root{--bg:#1d1b2e;--card:#2a2740;--txt:#f4f1ea;--sub:#b9b3cf;--acc:#ffb547;--ok:#5fd39a}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--txt)}
@@ -48,8 +48,8 @@ input[type=range]{padding:0}
 </style>
 </head>
 <body>
-<header><h1>🎨 CyToons Estúdio de Estilos <small style="font-size:12px;color:var(--sub)">v0.3</small></h1><p>Escolha o estilo, descreva a cena e leve os prompts pro Colab.</p></header>
-<nav><button data-t="estilos" class="on">Estilos</button><button data-t="criar">Criar</button><button data-t="colab">Colab</button><button data-t="projetos">Projetos</button></nav>
+<header><h1>🎨 CyToons Estúdio de Estilos <small style="font-size:12px;color:var(--sub)">v0.4</small></h1><p>Escolha o estilo, descreva a cena e leve os prompts pro Colab.</p></header>
+<nav><button data-t="estilos" class="on">Estilos</button><button data-t="criar">Criar</button><button data-t="colab">Colab</button><button data-t="roteiro">Roteiro</button><button data-t="projetos">Projetos</button></nav>
 
 <section id="estilos" class="on"><div class="grid" id="grid"></div>
 <p class="dica">✅ = estilo já testado. Os outros são próximos testes da biblioteca.</p></section>
@@ -65,10 +65,16 @@ input[type=range]{padding:0}
 </section>
 
 <section id="colab">
-<div id="cst" class="dica">🔴 Não ligado. No Colab rode a célula 1 e depois a célula 4, e cole aqui o endereço e o código.</div>
+<div id="cst" class="dica">🔴 Não ligado. Toque em Ligar Colab: a Hark liga e o app acha o endereço sozinho.</div>
+<button class="btn" id="ligarColab">⚡ Ligar Colab (pedir à Hark)</button>
+<details id="cfg"><summary>⚙️ Configurações (chave da ponte e modo manual)</summary>
+<label>Chave da ponte (digite uma vez; fica só neste aparelho)</label><input id="cchave" type="password" autocomplete="off" placeholder="cole a chave da ponte CyToons">
+<button class="mini" id="salvarChave" style="margin-top:8px;width:100%">Salvar chave e procurar o Colab</button>
+<p class="dica">Manual (sem ponte): no Colab rode a célula 1 e a 4 e cole aqui.</p>
 <label>Endereço do Colab</label><input id="curl" placeholder="https://....trycloudflare.com">
 <label>Código</label><input id="ccod" inputmode="numeric" placeholder="6 números">
-<button class="btn" id="ligar">Ligar</button>
+<button class="btn" id="ligar">Ligar manual</button>
+</details>
 <h2>🖼 Criar imagem</h2>
 <label>O que tem na imagem</label><textarea id="iprompt" placeholder="ex: um tatu de chapéu de palha numa roça ao pôr do sol"></textarea>
 <label>Estilo</label><select id="iest"></select>
@@ -105,6 +111,25 @@ input[type=range]{padding:0}
 </details>
 <button class="mini" id="llimpar" style="margin-top:22px;width:100%">🗑 Limpar a lista de cenas</button>
 <p class="dica">A lista fica salva neste celular, mas as cenas ficam no Colab: se o Colab desligar, gere de novo.</p>
+</section>
+<section id="roteiro">
+<p class="dica">Escreva as cenas em português. A 1ª sai da sua imagem; as outras continuam do último quadro da anterior. Toque <b>Enviar</b> para mandar o pacote à Hark (ela liga o Colab e roda), ou <b>Gerar direto</b> se o Colab já estiver no ar.</p>
+<label>Imagem da cena 1</label><input type="file" id="rimg" accept="image/*">
+<div id="rimgv"></div>
+<label>Título (opcional)</label><input id="rtit" placeholder="ex: Tonhão e a mangueira">
+<label>Estilo</label><select id="rest"></select>
+<label>Formato</label><select id="rfmt"><option>Rápido 16:9</option><option>Rápido 9:16</option><option>Horizontal 16:9</option><option>Vertical 9:16 (Reels)</option><option>Quadrado 1:1</option></select>
+<label>Duração de cada cena</label><select id="rdur"><option>Longo (5 s)</option><option>Padrão (3 s)</option><option>Prévia (2 s)</option></select>
+<label>Semente (mesma semente = mais parecido entre cenas)</label><input id="rsem" type="number" value="7">
+<label>Personagens (para a Hark conferir; um por linha, opcional)</label><textarea id="rpers" placeholder="Tonhão: camisa xadrez vermelha, bermuda cáqui, chinelo azul"></textarea>
+<div id="rcenas"></div>
+<div class="row2"><button id="radd">+ Cena</button><button id="rtrad">🌐 Traduzir prompts (EN)</button></div>
+<button class="btn" id="renviar">📤 Enviar para a Hark</button>
+<button class="btn" id="rdireto" style="background:#3a3654;color:var(--txt)">▶ Gerar direto (Colab no ar)</button>
+<button class="btn" id="rbaixar" style="background:#3a3654;color:var(--txt)">⬇ Baixar todas (cena01, cena02...)</button>
+<div id="rres"></div>
+<button class="mini" id="rlimpar" style="margin-top:22px;width:100%">🗑 Limpar o roteiro</button>
+<p class="dica">O roteiro fica salvo neste celular; a imagem precisa ser escolhida de novo se o app fechar.</p>
 </section>
 <section id="projetos"><div id="lista"></div>
 <p class="dica">Os projetos ficam salvos neste celular.<br><br>
@@ -335,6 +360,98 @@ $('#fger').onclick=async()=>{if(!(await pronto()))return;const c=$('#fcenas').va
   $('#fres').innerHTML=`<div class="out"><h3>✅ Pronto em ${Math.round(j.segundos/60)} min</h3><video src="${U('video',id)}" controls playsinline style="width:100%;border-radius:10px"></video><button onclick="baixar('${U('video',id)}','cytoons_filme_${id}.mp4')">⬇ Baixar vídeo</button></div>`}
  catch(e){$('#fres').innerHTML='<div class="out"><h3>Erro</h3><pre>'+esc(e.message)+'</pre></div>'}};
 
+
+// ================= v0.4: ponte (endereço automático) =================
+const PONTE='https://cytoons-ponte.aemforfun1.workers.dev/colab';
+C.chave=localStorage.getItem('cyt_chave')||'';$('#cchave').value=C.chave;C.versao=0;
+async function lerPonte(){if(!C.chave)return false;
+ try{const r=await fetch(PONTE,{headers:{'x-chave':C.chave}});if(r.status==401){$('#cst').innerHTML='🔴 Chave da ponte errada. Confira em ⚙️ Configurações.';return false}
+  const j=await r.json();if(!j.url)return false;$('#curl').value=j.url;$('#ccod').value=j.codigo;return true}catch(e){return false}}
+async function ping(){if(!C.url)return false;try{const r=await fetch(C.url+'/ping',{headers:H()});if(!r.ok)return false;const j=await r.json();C.versao=j.versao||0;$('#cst').innerHTML='🟢 Ligado ao Colab ('+esc(j.gpu)+')';return true}catch(e){return false}}
+async function acharColab(){if(await lerPonte()){C.url=$('#curl').value.trim().replace(/\/$/,'');C.cod=$('#ccod').value.trim();localStorage.setItem('cyt_url',C.url);localStorage.setItem('cyt_cod',C.cod);if(await ping())return true}
+ return false}
+pronto=async function(){if(C.url&&await ping())return true;if(await acharColab())return true;if(C.url||$('#curl').value)return await ligar();
+ $('#cst').innerHTML='🔴 Colab desligado. Toque em ⚡ Ligar Colab na aba Colab.';tab('colab');return false};
+$('#salvarChave').onclick=async()=>{C.chave=$('#cchave').value.trim();localStorage.setItem('cyt_chave',C.chave);toast('Chave salva');
+ $('#cst').innerHTML=(await acharColab())?$('#cst').innerHTML:'🟡 Chave salva. O Colab ainda não está no ar: toque em ⚡ Ligar Colab.'};
+async function compartilhar(texto,arquivos){
+ try{if(arquivos&&arquivos.length&&navigator.canShare&&navigator.canShare({files:arquivos})){await navigator.share({files:arquivos,text:texto});return 'share'}
+  if(navigator.share&&!arquivos){await navigator.share({text:texto});return 'share'}}catch(e){if(e.name=='AbortError')return 'cancel'}
+ try{await navigator.clipboard.writeText(texto)}catch(e){}
+ (arquivos||[]).forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
+ toast(arquivos?'Texto copiado e arquivos baixados: mande à Hark':'Texto copiado: cole na conversa com a Hark');return 'copy'}
+let vigia=null;
+function vigiarColab(min){clearInterval(vigia);const fim=Date.now()+min*60000;
+ $('#cst').innerHTML='🟡 Esperando a Hark ligar o Colab... (checo a cada 15 s; a 1ª vez leva uns 5 a 20 min)';
+ vigia=setInterval(async()=>{if(await acharColab()){clearInterval(vigia);toast('Colab no ar!');if(R.autoDireto){R.autoDireto=false;gerarDireto()}}
+  else if(Date.now()>fim){clearInterval(vigia);$('#cst').innerHTML='🔴 O Colab não apareceu. Toque em ⚡ Ligar Colab de novo.'}},15000)}
+$('#ligarColab').onclick=async()=>{if(await acharColab()){toast('Já está no ar');return}
+ if(!C.chave){$('#cfg').open=true;toast('Primeiro salve a chave da ponte');return}
+ const r=await compartilhar('Hark, liga o Colab do Estúdio');if(r!='cancel')vigiarColab(40)};
+
+// ================= v0.4: Roteiro / Fila =================
+const EST_EN={'Animação 3D (Pixar)':'3D animated film style, Pixar-like, soft cinematic lighting, expressive characters, high detail','Desenho 2D':'2D hand-drawn cartoon animation, clean lines, vibrant flat colors','Realista / cinema':'photorealistic, cinematic, shallow depth of field, natural lighting, 35mm film look','Stop-motion':'stop-motion claymation style, handmade textures, miniature set','Anime':'anime style, cel shading, dynamic composition','Nenhum (só o meu texto)':''};
+let R=JSON.parse(localStorage.getItem('cyt_rot')||'null')||{tit:'',est:'Nenhum (só o meu texto)',fmt:'Rápido 16:9',dur:'Longo (5 s)',sem:7,pers:'',cenas:[{acao_pt:'',prompt_en:''}]};
+R.img=null;R.autoDireto=false;
+const salvarR=()=>{const {img,autoDireto,...x}=R;localStorage.setItem('cyt_rot',JSON.stringify(x))};
+$('#rest').innerHTML=Object.keys(EST_EN).map(e=>`<option value="${esc(e)}">${esc(e)}</option>`).join('')+ESTILOS.map(e=>`<option value="cyt:${e.id}">CyToons: ${esc(e.nome)}</option>`).join('');
+[['rtit','tit'],['rest','est'],['rfmt','fmt'],['rdur','dur'],['rsem','sem'],['rpers','pers']].forEach(([id,k])=>{$('#'+id).value=R[k];$('#'+id).onchange=$('#'+id).oninput=()=>{R[k]=id=='rsem'?Number($('#'+id).value):$('#'+id).value;if(id=='rest')R.cenas.forEach(c=>{if(c.trad)c.prompt_en=montarEN(c.trad)});salvarR();if(id=='rest')rR()}});
+$('#rimg').onchange=()=>{R.img=$('#rimg').files[0]||null;$('#rimgv').innerHTML=R.img?`<img src="${URL.createObjectURL(R.img)}" style="width:100%;border-radius:10px;margin-top:8px">`:''};
+function montarEN(trad){trad=String(trad||'').trim().replace(/\.$/,'');const e=R.est;
+ if(e.startsWith('cyt:')){const st=ESTILOS.find(x=>'cyt:'+x.id==e);if(st)return st.mov_p.replace('{P} {A}',trad).replace(/\{P\}/g,'the character').replace(/\{A\}/g,trad).replace(/,?\s*\{C\}/g,'')}
+ return [trad,EST_EN[e],'static camera'].filter(Boolean).join(', ')}
+function rR(){$('#rcenas').innerHTML=R.cenas.map((c,i)=>{const n=String(i+1).padStart(2,'0');
+  const st=c.estado=='pronto'?'✅ pronta':c.estado=='erro'?'❌ '+esc(c.erro||'erro'):c.estado?`⏳ ${esc(c.estado)} ${c.seg?tempo(c.seg):''}`:'';
+  return `<div class="cena ${c.estado=='pronto'?'pronto':c.estado=='erro'?'erro':''}"><b>Cena ${n}</b> <small>${i?'continua do último quadro da cena '+String(i).padStart(2,'0'):'começa na sua imagem'}</small>
+  <label>O que acontece (português)</label><textarea oninput="rMudar(${i},'acao_pt',this.value)" placeholder="ex: a gata pula no capô do carro">${esc(c.acao_pt)}</textarea>
+  <label>Prompt (inglês) — pode ajustar</label><textarea oninput="rMudar(${i},'prompt_en',this.value)" placeholder="toque 🌐 Traduzir">${esc(c.prompt_en)}</textarea>
+  <div class="dica" id="rst_${i}">${st}</div>${c.id&&C.url?`<video src="${U('video',c.id)}" controls playsinline loop></video>`:''}
+  <div class="row"><button onclick="rMover(${i},-1)">↑</button><button onclick="rMover(${i},1)">↓</button><button onclick="rDel(${i})">✕</button></div></div>`}).join('')}
+window.rMudar=(i,k,v)=>{R.cenas[i][k]=v;if(k=='acao_pt'){R.cenas[i].trad=''}salvarR()};
+window.rMover=(i,d)=>{const j=i+d;if(j<0||j>=R.cenas.length)return;[R.cenas[i],R.cenas[j]]=[R.cenas[j],R.cenas[i]];salvarR();rR()};
+window.rDel=i=>{R.cenas.splice(i,1);if(!R.cenas.length)R.cenas.push({acao_pt:'',prompt_en:''});salvarR();rR()};
+$('#radd').onclick=()=>{R.cenas.push({acao_pt:'',prompt_en:''});salvarR();rR()};
+$('#rlimpar').onclick=()=>{if(confirm('Apagar o roteiro?')){R.cenas=[{acao_pt:'',prompt_en:''}];salvarR();rR();$('#rres').innerHTML=''}};
+async function traduzirPT(t){try{const r=await fetch('https://api.mymemory.translated.net/get?langpair=pt-BR|en&q='+encodeURIComponent(t.slice(0,480)));const j=await r.json();
+ const en=j&&j.responseData&&j.responseData.translatedText;if(en&&!/MYMEMORY WARNING|QUERY LENGTH/i.test(en)&&en.trim().toLowerCase()!=t.trim().toLowerCase())return en}catch(e){}return ''}
+async function traduzirTudo(forcar){let falhou=0;
+ for(const c of R.cenas){if(!c.acao_pt.trim())continue;if(c.prompt_en.trim()&&!forcar)continue;
+  const en=await traduzirPT(c.acao_pt);if(en){c.trad=en;c.prompt_en=montarEN(en)}else falhou++}
+ salvarR();rR();return falhou}
+$('#rtrad').onclick=async()=>{toast('Traduzindo...');const f=await traduzirTudo(true);toast(f?f+' cena(s) sem tradução: a Hark traduz':'Prompts em inglês prontos')};
+function validarR(){const cs=R.cenas.filter(c=>c.acao_pt.trim()||c.prompt_en.trim());if(!cs.length){toast('Escreva pelo menos uma cena');return null}
+ if(!R.img){toast('Escolha a imagem da cena 1');return null}
+ const m=trava(...cs.map(c=>c.acao_pt+' '+c.prompt_en));if(m){alert(m);return null}return cs}
+function montarPedido(cs){const ext=(R.img.name.match(/\.\w+$/)||['.png'])[0].toLowerCase();
+ return {versao:1,app:'CyToons Estúdio de Estilos v0.4',criado:new Date().toISOString(),titulo:R.tit||'',estilo:R.est.startsWith('cyt:')?(ESTILOS.find(x=>'cyt:'+x.id==R.est)||{}).nome:R.est,
+  formato:R.fmt,duracao:R.dur,semente:Number(R.sem)||0,imagem:'cena01_base'+ext,personagens:R.pers.split('\n').map(x=>x.trim()).filter(Boolean),
+  encadeamento:'ultimo_quadro',cenas:cs.map((c,i)=>({n:i+1,acao_pt:c.acao_pt.trim(),prompt_en:c.prompt_en.trim(),traducao:c.prompt_en.trim()?'ok':'pendente'}))}}
+$('#renviar').onclick=async()=>{let cs=validarR();if(!cs)return;await traduzirTudo(false);cs=validarR();if(!cs)return;
+ const ped=montarPedido(cs);const img=new File([R.img],ped.imagem,{type:R.img.type||'image/png'});
+ const js=new File([JSON.stringify(ped,null,2)],'pedido.json',{type:'application/json'});
+ const r=await compartilhar('Hark, liga o Colab e roda este pedido',[img,js]);
+ if(r!='cancel'){$('#rres').innerHTML='<div class="out"><h3>📤 Pacote enviado</h3><pre>'+cs.length+' cena(s) · '+esc(R.fmt)+' · '+esc(R.dur)+'</pre><p class="dica">Quando o Colab aparecer na ponte, o app mostra aqui. A Hark roda e confere cada cena.</p></div>';if(C.chave)vigiarColab(40)}};
+let rodandoR=false;
+async function gerarDireto(){if(rodandoR)return;let cs=validarR();if(!cs)return;
+ if(!(await pronto())){if(confirm('O Colab não está no ar. Pedir à Hark para ligar e gerar quando aparecer?')){R.autoDireto=true;$('#ligarColab').click()}return}
+ await traduzirTudo(false);cs=validarR();if(!cs)return;rodandoR=true;R.cenas=cs;salvarR();rR();
+ try{for(let i=0;i<R.cenas.length;i++){const c=R.cenas[i];if(c.id&&c.estado=='pronto')continue;
+   const fd=new FormData();const pr=c.prompt_en.trim();fd.append('acao',pr?((C.versao>=5?'EN:':'')+pr):c.acao_pt);
+   fd.append('duracao',R.dur);fd.append('formato',R.fmt);fd.append('semente',Number(R.sem)||0);
+   if(i==0)fd.append('imagem',R.img);else fd.append('base_id',R.cenas[i-1].id);
+   c.estado='enviando';c.erro='';rR();
+   const {id}=await postar('gerar',fd);c.job=id;salvarR();
+   const j=await esperar(id,j=>{c.estado=j.estado;c.seg=j.segundos;const d=document.getElementById('rst_'+i);if(d&&j.estado!='pronto')d.textContent='⏳ '+j.estado+'... '+tempo(j.segundos||0)});
+   if(j.estado!='pronto'){c.estado='erro';c.erro=j.erro||j.estado;salvarR();rR();throw new Error('Cena '+(i+1)+': '+(j.erro||j.estado))}
+   c.id=id;c.estado='pronto';salvarR();rR()}
+  $('#rres').innerHTML='<div class="out"><h3>✅ Todas as cenas prontas</h3><p class="dica">Toque ⬇ Baixar todas.</p></div>'}
+ catch(e){$('#rres').innerHTML='<div class="out"><h3>Erro</h3><pre>'+esc(e.message)+'</pre></div>'}
+ finally{rodandoR=false}}
+$('#rdireto').onclick=gerarDireto;
+$('#rbaixar').onclick=async()=>{const p=R.cenas.filter(c=>c.id);if(!p.length){toast('Nenhuma cena pronta');return}if(!(await pronto()))return;
+ for(let i=0;i<R.cenas.length;i++){const c=R.cenas[i];if(!c.id)continue;await baixar(U('video',c.id),'cena'+String(i+1).padStart(2,'0')+'.mp4');await espera(800)}};
+rR();
+if(C.chave)acharColab();
 rL();
 // retoma cenas que estavam sendo geradas quando o app fechou
 if(C.url)L.cenas.filter(s=>s.job).forEach(s=>acompanharCena(s));
