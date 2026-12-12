@@ -4,7 +4,7 @@ Biblioteca de habilidades para os apps e agentes da CyToons. Enviadas pelo Anton
 
 | Habilidade | Para quê | Observações |
 |---|---|---|
-| **Dados e análise** |  |  |
+| **Excel / dados** |  |  |
 | `sn-da-large-file-analysis` | Excel grande (10 mil a 1 milhão+ linhas): leitura em streaming openpyxl, Parquet, tipos otimizados, divisão em abas | Original em chinês/inglês; ignorar o bloco de fontes chinesas |
 | `powerbi-modeling` | Modelagem Power BI: esquema estrela, relacionamentos, DAX, RLS, desempenho | Pensado para o MCP power-bi-modeling; as referências valem sem ele |
 | `statistical-power` | Tamanho de amostra e poder estatístico, com scripts Python |  |
