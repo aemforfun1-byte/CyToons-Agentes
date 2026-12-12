@@ -10,3 +10,6 @@ Crie assistentes 2D animados (estilo Clippy) que guiam os visitantes pelo seu si
 ```
 
 CyToons Interactive · cytoons.com
+
+## Habilidades
+A biblioteca de habilidades fica no repositório privado aemforfun1-byte/Habilidades-consultas-.
