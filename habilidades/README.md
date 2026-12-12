@@ -33,3 +33,25 @@ Biblioteca de habilidades para os apps e agentes da CyToons. Enviadas pelo Anton
 | **Texto / apps** |  |  |
 | `no-ai-slop` | Revisar texto para soar humano e direto, ou só detectar "cara de IA" | Bom para propostas e legendas |
 | `gemini-live-api-dev` | App de voz/vídeo em tempo real com Gemini Live API (WebSocket, VAD) | Útil para o Nexo |
+| `prompt-engineer` | Escrever, refatorar e avaliar prompts (templates, schemas, rubricas, testes) | |
+| `agent-development` | Criar agentes/subagentes: frontmatter, gatilhos, prompt de sistema | Script validate-agent.sh |
+| `writing-skills` | Criar e testar novas habilidades | |
+| `find-skills` | Descobrir e instalar habilidades | |
+| `dispatching-parallel-agents` | Dividir tarefas independentes entre agentes em paralelo | |
+| `knowledge-synthesis` | Juntar resultados de várias fontes sem duplicar, com fonte e confiança | |
+| `memory-recall` | Buscar memória de sessões anteriores (memsearch) | |
+| `claude-automation-recommender` | Recomendar automações (hooks, subagentes, MCP) para um código | Feito para Claude Code |
+| `claude-md-improver` | Auditar e melhorar arquivos CLAUDE.md de repositórios | Feito para Claude Code |
+| `n8n-mcp-tools-expert` | Montar e validar fluxos n8n via MCP | Alternativa aberta ao Power Automate |
+| `code-reviewer` | Revisão de código: bugs, segurança, N+1, nomes | |
+| `performance-optimization` | Desempenho de front, back e banco | |
+| **Web / design** |  |  |
+| `web-design-engineer` | Páginas, dashboards, protótipos e animações em HTML/CSS/JS/React | |
+| `web-design-reviewer` | Inspecionar site e corrigir problemas visuais | |
+| `build-dashboard` | Dashboard HTML interativo com KPIs, gráficos e filtros | Bom para Excel / dados |
+| `color-palette` | Paleta acessível a partir de uma cor da marca (Tailwind, WCAG) | |
+| `accessibility` | Auditoria WCAG 2.2 | |
+| `web-perf` | Core Web Vitals e Lighthouse | |
+| `muapi-ui-design` | Mockups de UI mobile/web | API paga muapi.ai |
+| `muapi-youtube-shorts` | Cortar vídeo longo em Shorts 9:16 | API paga muapi.ai |
+
