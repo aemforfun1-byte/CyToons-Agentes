@@ -1,12 +1,28 @@
 # Habilidades (skills) CyToons
 
-Biblioteca de habilidades de produção de vídeo para usar nos apps e agentes da CyToons.
+Biblioteca de habilidades para os apps e agentes da CyToons. Enviadas pelo Antonio em 2026-12-11 (vindas do Manus).
 
 | Habilidade | Para quê | Observações |
 |---|---|---|
-| `video-script-quality-review` | Revisar MP4/MOV: metadados, transcrição, cenas, som, sincronismo e aderência ao roteiro | Inclui `scripts/inspect_video.py` (ffprobe + silencedetect) e modelo de relatório. Comandos `manus-*` são do Manus; fora dele, usar Whisper/ASR local. |
-| `vertical-kids-series-production` | Produzir Shorts infantis 3D verticais em série (personagens e vozes fixos, montagem FFmpeg determinística) | `generate_speech` e `manus-speech-to-text` são ferramentas do Manus; fora dele, trocar pelo TTS/ASR disponível. |
-| `muapi-talking-baby-video` | Vídeo viral de bebê falante (imagem + animação) | Usa a API paga muapi.ai (precisa `MUAPI_API_KEY`). Pode ser adaptado para Kling/Vidu/modelos abertos. |
-| `seedance-recipes` | Receitas de prompt Seedance 2.0 por gênero (produto, drama, animação, short drama etc.) | MIT, autora Iamemily2050. As referências citadas (`../../references/*.md`) estão no repositório original: https://github.com/Emily2040/seedance-2.0 |
-
-Adicionado em 2026-12-11.
+| **Dados e análise** |  |  |
+| `sn-da-large-file-analysis` | Excel grande (10 mil a 1 milhão+ linhas): leitura em streaming openpyxl, Parquet, tipos otimizados, divisão em abas | Original em chinês/inglês; ignorar o bloco de fontes chinesas |
+| `powerbi-modeling` | Modelagem Power BI: esquema estrela, relacionamentos, DAX, RLS, desempenho | Pensado para o MCP power-bi-modeling; as referências valem sem ele |
+| `statistical-power` | Tamanho de amostra e poder estatístico, com scripts Python |  |
+| `content-experimentation-best-practices` | Testes A/B: hipótese, métricas, amostra, armadilhas |  |
+| `appinsights-instrumentation` | Telemetria Azure App Insights em web apps (Node, Python, ASP.NET) | Licença em LICENSE.txt |
+| **Produto / negócio** |  |  |
+| `writing-prds` | Transformar ideia em PRD (problema, métricas de sucesso) |  |
+| `lean-canvas` | Lean Canvas para testar hipótese de negócio |  |
+| **Vídeo / CyToons** |  |  |
+| `video-script-quality-review` | Revisar MP4: metadados, transcrição, cenas, sincronismo, roteiro | Script inspect_video.py + modelo de relatório |
+| `vertical-kids-series-production` | Shorts infantis 3D verticais em série, vozes fixas, montagem FFmpeg | Comandos Manus a trocar por TTS/ASR local |
+| `seedance-recipes` | Receitas de prompt Seedance 2.0 por gênero | MIT; referências no repo Emily2040/seedance-2.0 |
+| `muapi-ai-fight-scene` | Cena de luta: storyboard 16 quadros + Seedance image-to-video | API paga muapi.ai |
+| `muapi-animal-video-generator` | Animal antropomórfico vlogueiro, ultrarrealista | API paga muapi.ai |
+| `muapi-giant-product-showcase` | Produto gigante ao lado de pessoa, opcionalmente animado | API paga muapi.ai |
+| `muapi-talking-baby-video` | Bebê falante viral | API paga muapi.ai |
+| `acestep` | Música IA aberta ACE-Step 1.5: trilhas, jingles, stems | Modelo aberto (bom para 'tudo na nossa mão') |
+| `hyperframes-keyframes` | Keyframes de animação HyperFrames (HTML para vídeo) |  |
+| `video-template-frame-light-leak-cinema` | Template HyperFrames: vazamento de luz, grão, letterbox, serifa grande | Com preview.mp4 e fontes |
+| `gsap-core` | GSAP: animação JS (to/from, easing, stagger) | Para sites e apps |
+| `gsap-utils` | GSAP utils: clamp, mapRange, random, snap |  |
