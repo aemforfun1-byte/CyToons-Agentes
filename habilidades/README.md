@@ -24,5 +24,12 @@ Biblioteca de habilidades para os apps e agentes da CyToons. Enviadas pelo Anton
 | `acestep` | Música IA aberta ACE-Step 1.5: trilhas, jingles, stems | Modelo aberto (bom para 'tudo na nossa mão') |
 | `hyperframes-keyframes` | Keyframes de animação HyperFrames (HTML para vídeo) |  |
 | `video-template-frame-light-leak-cinema` | Template HyperFrames: vazamento de luz, grão, letterbox, serifa grande | Com preview.mp4 e fontes |
+| `html-video-production` | Vídeo editável por cenas em HTML (HyperFrames) renderizado em MP4, a partir de PDF, planilha, slides ou repo | Apache 2.0; inclui efeitos sonoros e estilos de legenda |
+| `premiere-playbooks` | Fluxos Premiere Pro: legendas, edição de sequência, proxies, cor, entrega | Escrito para o Manus com Premiere |
+| `tts-prompter` | Como dividir e dirigir texto para TTS (narração, dublagem, diálogo) | Ler antes de gerar voz |
+| `audacity-playbooks` | Áudio falado: limpar gravação com ruído, finalizar podcast/audiobook, conferir WAV | Script inspect_wav.py |
 | `gsap-core` | GSAP: animação JS (to/from, easing, stagger) | Para sites e apps |
 | `gsap-utils` | GSAP utils: clamp, mapRange, random, snap |  |
+| **Texto / apps** |  |  |
+| `no-ai-slop` | Revisar texto para soar humano e direto, ou só detectar "cara de IA" | Bom para propostas e legendas |
+| `gemini-live-api-dev` | App de voz/vídeo em tempo real com Gemini Live API (WebSocket, VAD) | Útil para o Nexo |
