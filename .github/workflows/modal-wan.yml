@@ -1,0 +1,28 @@
+name: modal-wan
+on:
+  workflow_dispatch:
+    inputs:
+      passo:
+        description: "deploy | demo | tudo"
+        default: "tudo"
+jobs:
+  modal:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - run: pip install modal
+      - if: inputs.passo != 'demo'
+        run: |
+          modal secret create cytoons-wan-token CYTOONS_MODAL_TOKEN="${{ secrets.CYTOONS_MODAL_TOKEN }}" --force
+          modal run modal-wan/app.py::baixar
+          modal deploy modal-wan/app.py
+      - if: inputs.passo != 'deploy'
+        run: modal run modal-wan/app.py::demo
+      - if: inputs.passo != 'deploy'
+        uses: actions/upload-artifact@v4
+        with: { name: cydrak-demo, path: cydrak_demo.mp4 }

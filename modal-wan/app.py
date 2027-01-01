@@ -116,3 +116,14 @@ def web():
     async def colab(req: Request):
         ok(req); return {"url": "modal", "gerador": "modal", "modelo": MODELO, "hora": time.time()}
     return api
+
+@app.local_entrypoint()
+def demo(imagem: str = "modal-wan/vovo-acordado.png", saida: str = "cydrak_demo.mp4", seg: float = 3.0, passos: int = 30):
+    """Demo do Cydrak: gera 1 cena (imagem→vídeo) e salva o MP4 localmente (usado pelo GitHub Actions)."""
+    b64 = base64.b64encode(open(imagem, "rb").read()).decode()
+    prompt = ("The old friendly 3D cartoon dragon from the reference image, sitting in his cozy cave, slowly opens his eyes, "
+              "smiles at the camera and puffs a small, cute burst of fire from his nose, warm cinematic lighting, gentle camera push-in")
+    v = Wan().gerar.remote("demo", 1, prompt, seg, "h", "480p", passos, 7, b64)
+    print(v)
+    data = b"".join(saidas.read_file(f"{v['id']}.mp4"))
+    open(saida, "wb").write(data); print("salvo", saida, len(data))
