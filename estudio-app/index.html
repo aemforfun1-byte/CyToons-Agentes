@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1d1b2e">
-<title>CyToons Estúdio v0.5</title>
+<title>CyToons Estúdio v0.6</title>
 <style>
 :root{--bg:#1d1b2e;--card:#2a2740;--card2:#353150;--txt:#f4f1ea;--sub:#c3bdd8;--acc:#ffb547;--ok:#5fd39a;--err:#ff8a8a}
 *{box-sizing:border-box}html,body{margin:0}
@@ -16,7 +16,7 @@ header h1{margin:0;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow
 .pill.on{background:#1f3d30;color:#a8f0c9}
 #pillTxt{display:block;font-size:12.5px;color:var(--sub);padding:0 16px 4px;text-align:right}
 nav{display:flex;gap:6px;padding:4px 12px 10px}
-nav button{flex:1;padding:10px 6px;border:0;border-radius:12px;background:transparent;color:var(--sub);font-weight:600;font-size:15px}
+nav button{flex:1;padding:10px 4px;border:0;border-radius:12px;background:transparent;color:var(--sub);font-weight:600;font-size:14px;white-space:nowrap}
 nav button.on{background:var(--card);color:var(--txt)}
 nav button.cfg{flex:0 0 52px}
 main{padding:0 14px 120px}
@@ -85,14 +85,21 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45
 .cfgbox h3{font-size:16px;margin:12px 0 0}
 .cfgbox .mini{width:100%;margin-top:10px}
 .vazio{text-align:center;color:var(--sub);padding:30px 10px}
+.selo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#b9d98a;background:#1f2a17;border:1px solid #3c5224;padding:4px 10px;border-radius:20px;margin-top:10px}
+.selo i{width:8px;height:8px;border-radius:50%;background:#76b900;display:inline-block}
+.rcena{background:var(--card);border-radius:16px;padding:12px 14px;margin-top:12px;border-left:4px solid var(--acc)}
+.rcena .h{display:flex;gap:8px;align-items:center}.rcena .h b{flex:1}
+.rcena .fala{margin:8px 0 0;font-size:14.5px;color:#ffe3b0}.rcena .fala:before{content:"🗣 "}
+.rcena details{margin-top:8px;padding:8px 10px;background:#221f38}
+#fraseTxt{min-height:96px}
 #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#f4f1ea;color:#1d1b2e;padding:11px 16px;border-radius:22px;font-weight:600;display:none;z-index:50;max-width:90vw;text-align:center;font-size:14.5px}
 </style>
 </head>
 <body>
-<header><h1>🎨 CyToons Estúdio <small>v0.5</small></h1><button class="pill" id="pill" onclick="explicarPill()">⚪ Colab desligado</button></header>
+<header><h1>🎨 CyToons Estúdio <small>v0.6</small></h1><button class="pill" id="pill" onclick="explicarPill()">⚪ Colab desligado</button></header>
 <span id="pillTxt">a Hark liga quando você enviar</span>
 <div id="modoT" style="display:none;margin:2px 16px 6px;padding:8px 12px;border-radius:12px;background:#3b3348;color:#ffd99a;font-size:14px;font-weight:600"></div>
-<nav><button data-t="novo" class="on">🎬 Novo vídeo</button><button data-t="meus">📁 Meus vídeos</button><button data-t="cfg" class="cfg" aria-label="Avançado">⚙️</button></nav>
+<nav><button data-t="frase">✨ Da frase</button><button data-t="novo" class="on">🎬 Novo vídeo</button><button data-t="meus">📁 Meus vídeos</button><button data-t="cfg" class="cfg" aria-label="Avançado">⚙️</button></nav>
 
 <main>
 <!-- ============ NOVO VÍDEO ============ -->
@@ -133,6 +140,22 @@ pre{white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.45
   <button class="mini" id="voltar3" style="width:100%;margin-top:12px">← Voltar e mudar algo</button>
   <details id="tec"><summary>Ver detalhes técnicos</summary><div id="tecBox"></div></details>
  </div>
+</section>
+
+<!-- ============ DA FRASE AO FILME ============ -->
+<section id="frase" class="tela">
+ <h2>✨ Da frase ao filme</h2><p class="sub">Escreva uma ideia numa frase. A IA monta o roteiro com as cenas, o prompt de vídeo e a narração.</p>
+ <label for="fraseTxt">Sua ideia</label>
+ <textarea id="fraseTxt" maxlength="400" placeholder="ex: A gata Pit descobre que o balde de água do Tonhão é uma piscina"></textarea>
+ <label for="fraseEst">Estilo</label><select id="fraseEst"></select>
+ <label>Formato</label>
+ <div class="seg"><button id="rfH" class="on">📺 Deitado</button><button id="rfV">📱 Em pé</button></div>
+ <label>Cenas</label>
+ <div class="seg" id="rN"></div>
+ <button class="grande" id="gerarRot">✨ Criar roteiro</button>
+ <span class="selo" title="Roteiro gerado pelo modelo NVIDIA Nemotron"><i></i>Roteiro com NVIDIA Nemotron</span>
+ <div id="rotSt"></div>
+ <div id="rotBox"></div>
 </section>
 
 <!-- ============ MEUS VÍDEOS ============ -->
@@ -237,6 +260,9 @@ const salvarD=()=>localStorage.setItem('cyt_rasc',JSON.stringify(D));
 const CFG={chave:localStorage.getItem('cyt_chave')||'',url:localStorage.getItem('cyt_url')||'',cod:localStorage.getItem('cyt_cod')||'',
  qual:localStorage.getItem('cyt_qual')||'r',sem:Number(localStorage.getItem('cyt_sem')||7),versao:0,ligado:false};
 const PONTE='https://cytoons-ponte.aemforfun1.workers.dev';
+// Fila de vídeo desacoplada: o app fala com /fila do cytoons-estudio-api, que repassa ao gerador configurado no Worker
+// (GERADOR=colab-ponte hoje; modal depois). Se o Worker não responder, cai direto na ponte (fluxo antigo).
+const FILA='https://cytoons-estudio-api.aemforfun1.workers.dev/fila';let FILA_OK=true;
 // ---------- Modo testador: link com #convite=CODIGO (ou ?convite=) ----------
 (()=>{const m=location.href.match(/[?&#]convite=([A-Za-z0-9-]{4,20})/);if(m){const c=m[1].toUpperCase();
  if(c=='SAIR')localStorage.removeItem('cyt_convite');else localStorage.setItem('cyt_convite',c)}})();
@@ -339,7 +365,7 @@ async function montar(){const st=ESTILOS.find(e=>e.id==D.est);if(!st)return;cons
   ii.descricao_pt=[D.pers.trim(),cs[0]?cs[0].pt.trim():''].filter(Boolean).join('. ');
   ii.prompt_en=persEN||c1?st.ip.replace('{P}',[semPonto(persEN),c1].filter(Boolean).join(', ')):'';}
  const ext=FOTO?'.jpg':'';
- PED={versao:2,app:'CyToons Estúdio v0.5',criado:new Date().toISOString(),titulo:D.tit.trim(),estilo:st.nome,estilo_id:st.id,
+ PED={versao:2,app:'CyToons Estúdio v0.6',criado:new Date().toISOString(),titulo:D.tit.trim(),estilo:st.nome,estilo_id:st.id,
   formato:formato(),duracao:cenas[0]?cenas[0].duracao:'Longo (5 s)',semente:Number(CFG.sem)||0,
   imagem:ii.modo=='foto'?'cena01_base'+ext:null,imagem_inicial:ii,
   personagens:D.pers.split(/\n|;/).map(x=>x.trim()).filter(Boolean),encadeamento:'ultimo_quadro',cenas};
@@ -359,7 +385,9 @@ async function compartilhar(texto,arquivos){
  arquivos.forEach(f=>{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()});
  return 'copy'}
 async function ponte(metodo,rota,dados){const h={'content-type':'application/json'};if(TEST.on)h['x-convite']=CFG.convite;else h['x-chave']=CFG.chave;
- const r=await fetch(PONTE+rota,{method:metodo,headers:h,body:dados?JSON.stringify(dados):undefined});
+ const op={method:metodo,headers:h,body:dados?JSON.stringify(dados):undefined};let r=null;
+ if(FILA_OK){try{r=await fetch(FILA+rota,op);if(!r.headers.get('x-gerador')&&r.status>=500)r=null}catch(e){r=null}if(!r)FILA_OK=false}
+ if(!r)r=await fetch(PONTE+rota,op);
  if(r.ok)return r.json();let j={};try{j=await r.json()}catch(e){}
  if(r.status==401&&!TEST.on)throw new Error('chave');const e=new Error(j.erro||('ponte '+r.status));e.status=r.status;e.dados=j;throw e}
 $('#enviar').onclick=async()=>{const v=validar(true);if(v){toast(v,3500);return}if(!PED)await montar();
@@ -417,7 +445,7 @@ function amigavel(m){m=String(m||'');if(/bloquead|regras de uso/i.test(m))return
  if(/CUDA|memory|memória|OOM/i.test(m))return 'O Colab ficou sem memória. Tente menos cenas ou a qualidade Rápida.';
  if(/não existe|reinici/i.test(m))return 'O Colab reiniciou e perdeu este pedido. Envie de novo.';
  return 'Algo deu errado no Colab. Envie de novo ou peça ajuda à Hark.'}
-function vurl(id,pid){return TEST.on?PONTE+'/pedido/'+pid+'/video/'+id+'?convite='+encodeURIComponent(CFG.convite):CFG.url+'/video/'+id+'?codigo='+encodeURIComponent(CFG.cod)}
+function vurl(id,pid){return TEST.on?(FILA_OK?FILA:PONTE)+'/pedido/'+pid+'/video/'+id+'?convite='+encodeURIComponent(CFG.convite):CFG.url+'/video/'+id+'?codigo='+encodeURIComponent(CFG.cod)}
 async function sincTestador(){if(!TEST.on)return;try{const j=await ponte('GET','/convite/eu');lerEu(j);const l=PEDS();
  for(const s of j.pedidos||[]){let p=l.find(x=>x.id==s.id);if(!p){p={id:s.id,ponte:true,titulo:s.titulo||'Vídeo sem nome',estilo:'',n:s.total,criado:s.criado};l.push(p)}
   Object.assign(p,{estado:s.estado,cena:s.cena,total:s.total,mensagem:s.mensagem})}
@@ -459,7 +487,7 @@ window.explicarPill=()=>toast(TEST.on?(CFG.ligado?'O estúdio (computador que fa
 async function ping(){if(!CFG.url)return false;try{const r=await fetch(CFG.url+'/ping',{headers:{'x-codigo':CFG.cod}});if(!r.ok)return false;const j=await r.json();CFG.versao=j.versao||0;return true}catch(e){return false}}
 async function lerPonte(){if(!CFG.chave)return false;try{const j=await ponte('GET','/colab');if(!j.url)return false;CFG.url=j.url;CFG.cod=j.codigo;localStorage.setItem('cyt_url',CFG.url);localStorage.setItem('cyt_cod',CFG.cod);$('#curl').value=CFG.url;$('#ccod').value=CFG.cod;return true}catch(e){return false}}
 function lerEu(j){TEST.restantes=j.restantes;TEST.max_cenas=j.max_cenas||3;TEST.max_seg=j.max_seg_cena||5;TEST.nome=j.nome||'';
- DURS=DURS0.filter(d=>Number(d[0])<=TEST.max_seg);banner();pill(!!j.estudio_ligado)}
+ DURS=DURS0.filter(d=>Number(d[0])<=TEST.max_seg);banner();if(typeof rUI=='function')rUI();pill(!!j.estudio_ligado)}
 function banner(){if(!TEST.on)return;const n=TEST.restantes;$('#modoT').style.display='block';
  $('#modoT').textContent='🧪 Modo testador · '+(n==null?'...':n==1?'1 vídeo restante':n+' vídeos restantes');}
 async function checarColab(){if(TEST.on){try{lerEu(await ponte('GET','/convite/eu'))}catch(e){if(e.status){$('#modoT').style.display='block';$('#modoT').textContent='🧪 Modo testador · '+e.message}}return CFG.ligado}
@@ -498,10 +526,78 @@ $('#direto').onclick=async()=>{const st=$('#diretoSt');const v=validar(true);if(
   atualizarPed(id,{estado:'pronto',videos,filme});st.innerHTML='<div class="status"><b>✅ Pronto!</b><p class="dica">Baixe em Meus vídeos.</p></div>'}
  catch(e){atualizarPed(id,{estado:'erro',mensagem:e.message,videos});st.innerHTML=`<div class="erro">${esc(amigavel(e.message))}</div>`}};
 
+// ================= Da frase ao filme (roteirista NVIDIA Nemotron) =================
+const API='https://cytoons-estudio-api.aemforfun1.workers.dev';
+const R={fmt:'h',n:4,est:'aquarela',rot:null,frase:''};
+try{Object.assign(R,JSON.parse(localStorage.getItem('cyt_rot')||'{}'))}catch(e){}
+const salvarR=()=>localStorage.setItem('cyt_rot',JSON.stringify(R));
+const maxN=()=>TEST.on?Math.max(1,Math.min(5,TEST.max_cenas||3)):5;
+function rUI(){$('#fraseEst').innerHTML=ESTILOS.map(e=>`<option value="${e.id}" ${R.est==e.id?'selected':''}>${esc(e.nome)} · ${esc(e.desc)}</option>`).join('');
+ $('#rfH').classList.toggle('on',R.fmt!='v');$('#rfV').classList.toggle('on',R.fmt=='v');
+ const mx=maxN();if(R.n>mx)R.n=mx;const ops=[3,4,5].filter(v=>v<=mx);if(!ops.length)ops.push(mx);if(!ops.includes(R.n))R.n=ops[ops.length-1];
+ $('#rN').innerHTML=ops.map(v=>`<button class="${R.n==v?'on':''}" onclick="rSetN(${v})">${v}</button>`).join('');
+ $('#fraseTxt').value=R.frase||'';if(R.rot)rMostrar()}
+window.rSetN=v=>{R.n=v;salvarR();rUI()};
+$('#fraseEst').onchange=()=>{R.est=$('#fraseEst').value;salvarR();if(R.rot)rMostrar()};
+$('#rfH').onclick=()=>{R.fmt='h';salvarR();rUI()};$('#rfV').onclick=()=>{R.fmt='v';salvarR();rUI()};
+$('#fraseTxt').oninput=()=>{R.frase=$('#fraseTxt').value;salvarR()};
+$('#gerarRot').onclick=async()=>{const f=$('#fraseTxt').value.trim();const st=$('#rotSt');
+ if(f.length<8){toast('Escreva uma frase um pouco maior');return}
+ const tv=trava(f);if(tv){st.innerHTML=`<div class="erro">${esc(tv)}</div>`;return}
+ if(!TEST.on&&!CFG.chave){st.innerHTML='<div class="aviso">O roteirista é liberado para quem tem convite. Abra o link do seu convite (ou cole a chave da ponte em ⚙️).</div>';return}
+ const b=$('#gerarRot');b.disabled=true;b.textContent='⏳ Escrevendo o roteiro...';st.innerHTML='';
+ const h={'content-type':'application/json'};if(TEST.on)h['x-convite']=CFG.convite;else h['x-chave']=CFG.chave;
+ const est=ESTILOS.find(e=>e.id==R.est)||ESTILOS[0];
+ try{const r=await fetch(API+'/roteiro',{method:'POST',headers:h,body:JSON.stringify({frase:f,n:R.n,estilo:est.nome,formato:R.fmt,max_seg:TEST.on?TEST.max_seg:5})});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw new Error(j.erro||('erro '+r.status));
+  R.rot=j.roteiro;R.frase=f;salvarR();rMostrar();
+  if(typeof j.restantes_hora=='number'&&j.restantes_hora<5)toast('Restam '+j.restantes_hora+' roteiros nesta hora',3000)}
+ catch(e){st.innerHTML=`<div class="erro">${esc(/fetch|network/i.test(e.message)?'Sem internet agora. Tente de novo em instantes.':e.message)}</div>`}
+ b.disabled=false;b.textContent='✨ Criar roteiro'};
+function rMostrar(){const r=R.rot;if(!r)return;const tot=r.cenas.reduce((a,c)=>a+Number(c.duracao),0);
+ $('#rotBox').innerHTML=`<div class="res" style="margin-top:16px"><dl><dt>Título</dt><dd>${esc(r.titulo||'—')}</dd>
+ <dt>Personagens</dt><dd>${esc(r.personagens_pt||'—')}</dd><dt>Duração</dt><dd>${r.cenas.length} cenas · ${tot} s</dd></dl></div>`+
+ r.cenas.map(c=>`<div class="rcena"><div class="h"><b>Cena ${c.n}</b><span class="est-tag">${c.duracao} s</span></div>
+  <div style="margin-top:6px">${esc(c.texto_pt)}</div>${c.narracao_pt?`<p class="fala">${esc(c.narracao_pt)}</p>`:''}
+  <details><summary>Prompt de vídeo (inglês)</summary><pre>${esc(c.prompt_en)}</pre></details></div>`).join('')+
+ `<button class="grande" id="rEnviar">🎬 Mandar todas as cenas para a fila</button>
+  <button class="mini" style="width:100%;margin-top:10px" onclick="rEditar()">✏️ Ajustar no passo a passo</button>
+  <button class="mini" style="width:100%;margin-top:10px" onclick="document.getElementById('gerarRot').click()">🔄 Outro roteiro com a mesma frase</button>
+  <div id="rEnvSt"></div>`;
+ $('#rEnviar').onclick=rEnviar}
+function rPedido(){const r=R.rot,st=ESTILOS.find(e=>e.id==R.est)||ESTILOS[0];
+ const dl=v=>(DURS0.find(d=>d[0]==String(v))||DURS0[2])[1];
+ const cenas=r.cenas.map(c=>({n:c.n,acao_pt:c.texto_pt,prompt_en:semPonto(c.prompt_en)+', '+st.vp,traducao:'ok',duracao:dl(c.duracao),narracao_pt:c.narracao_pt||''}));
+ const c1=semPonto(r.cenas[0].prompt_en);
+ const ii={modo:'criar',descricao_pt:[r.personagens_pt,r.cenas[0].texto_pt].filter(Boolean).join('. '),
+  prompt_en:st.ip.replace('{P}',[semPonto(r.personagens_en),c1].filter(Boolean).join(', '))};
+ const fmt=CFG.qual=='a'?(R.fmt=='v'?'Vertical 9:16 (Reels)':'Horizontal 16:9'):(R.fmt=='v'?'Rápido 9:16':'Rápido 16:9');
+ return {versao:2,app:'CyToons Estúdio v0.6',origem:'da_frase_ao_filme',roteiro_ia:{modelo:'nvidia/nemotron-3.5-lightning-30b-a3b',frase:R.frase},
+  criado:new Date().toISOString(),titulo:r.titulo||R.frase.slice(0,50),estilo:st.nome,estilo_id:st.id,formato:fmt,duracao:cenas[0].duracao,
+  semente:Number(CFG.sem)||0,imagem:null,imagem_inicial:ii,personagens:[r.personagens_pt].filter(Boolean),encadeamento:'ultimo_quadro',cenas}}
+function rRasc(){const r=R.rot;return Object.assign(VAZIO(),{passo:2,est:R.est,tit:r.titulo||'',pers:r.personagens_pt||'',modo:'criar',fmt:R.fmt,
+ cenas:r.cenas.map(c=>({pt:c.texto_pt,dur:String(c.duracao)}))})}
+window.rEditar=()=>{D=rRasc();FOTO=null;salvarD();$('#tit').value=D.tit;$('#pers').value=D.pers;modo('criar');tela('novo');passo(2)};
+async function rEnviar(){const b=$('#rEnviar'),st=$('#rEnvSt');
+ if(!TEST.on&&!CFG.chave){st.innerHTML='<div class="aviso">Sem convite nem chave da ponte: use ✏️ Ajustar no passo a passo e envie pela Hark.</div>';return}
+ if(TEST.on&&TEST.restantes===0){st.innerHTML='<div class="erro">Seus vídeos de teste acabaram. O roteiro continua salvo aqui.</div>';return}
+ const ped=rPedido();const tv=trava(ped.titulo,...ped.cenas.map(c=>c.acao_pt));if(tv){st.innerHTML=`<div class="erro">${esc(tv)}</div>`;return}
+ b.disabled=true;b.textContent='⏳ Enviando...';
+ try{const r=await ponte('POST','/pedido',{pedido:ped,imagem_b64:'',imagem_nome:''});
+  if(typeof r.restantes=='number'){TEST.restantes=r.restantes;banner()}
+  guardarPedido({id:r.id,ponte:true,titulo:ped.titulo,estilo:ped.estilo,n:ped.cenas.length,criado:ped.criado,estado:'novo',cena:0,total:ped.cenas.length,rasc:rRasc()});
+  b.textContent='✅ Na fila';st.innerHTML=`<div class="status" id="st_${r.id}">${htmlEstado(acharPed(r.id))}</div>`;vigiar(r.id)}
+ catch(e){b.disabled=false;b.textContent='🎬 Mandar todas as cenas para a fila';
+  if(e.dados&&typeof e.dados.restantes=='number'){TEST.restantes=e.dados.restantes;banner()}
+  st.innerHTML=`<div class="erro">${esc(e.message=='chave'?'A chave da ponte não confere (veja ⚙️).':e.status?e.message:'Sem internet agora. Tente de novo em instantes.')}</div>`}}
+rUI();
+
 // ================= Início =================
 if(TEST.on){document.querySelector('nav button.cfg').style.display='none';$('#p3sub').textContent='Confira e envie. O vídeo entra na fila e aparece em Meus vídeos.';
  $('#enviar').textContent='📤 Enviar';$('#meusSub').textContent='Seus pedidos de teste.';banner();pill(false)}
 modo(D.modo=='foto'?'foto':'criar');passo(D.passo||1);checarColab();
+if(/[#&]frase\b/.test(location.hash))tela('frase');
 PEDS().filter(p=>p.ponte&&!['pronto','erro'].includes(p.estado)).forEach(p=>vigiar(p.id));
 </script>
 </body>
