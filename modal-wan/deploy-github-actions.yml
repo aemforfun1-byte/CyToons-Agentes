@@ -1,0 +1,17 @@
+# Alternativa de deploy (copiar para .github/workflows/ quando quiser usar):
+# o proxy do sandbox da Hark só fala HTTP/1.1 e o Modal usa gRPC/HTTP2, então o deploy pode rodar no GitHub Actions.
+# Secrets do repositório: MODAL_TOKEN_ID, MODAL_TOKEN_SECRET (só o valor as-...), CYTOONS_MODAL_TOKEN (senha do endpoint).
+name: modal-wan deploy
+on: workflow_dispatch
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install modal
+      - run: modal secret create cytoons-wan-token CYTOONS_MODAL_TOKEN="${{ secrets.CYTOONS_MODAL_TOKEN }}" --force
+      - run: modal run modal-wan/app.py::baixar   # pesos no Volume (só CPU)
+      - run: modal deploy modal-wan/app.py
